@@ -1,0 +1,189 @@
+/* InstMates Academy (AC1A-R1). Page-scoped Light Technical Canvas styles.
+   Every rule is under .academy-page or an .ac-* class: no global component, header or theme change.
+   Navy ink, white panels, light technical grid, restrained orange for the primary action and focus only. */
+.academy-page {--ac-ink:#0b3c5d;--ac-navy-deep:#082c45;--ac-text:#163247;--ac-muted:#43607a;--ac-link:#145f8e;--ac-line:#d5e2eb;--ac-canvas:#f4f8fb;--ac-tint:#e8f1f7;--ac-icon:#1f78b4;--ac-orange:#f59e0b;--ac-orange-ink:#0b2233;background:var(--ac-canvas);color:var(--ac-text);line-height:1.6}
+/* Keep keyboard focus clear of the site's fixed mobile bottom nav (Academy pages only). */
+html:has(body.academy-page) {scroll-padding-bottom:96px;scroll-padding-top:80px}
+/* Reserve the shared header's height before includes.js fills it, to avoid a layout shift. */
+.academy-page #siteHeader:empty {min-height:66px}
+.academy-page .ac-shell {max-width:1160px;margin:0 auto;padding:20px 24px 16px}
+.academy-page .ac-skip {position:fixed;left:12px;top:-100px;z-index:10000;background:#fff;color:var(--ac-ink);padding:12px 14px;border-radius:6px;font-weight:700}
+.academy-page .ac-skip:focus {top:10px}
+.academy-page .ac-shell :focus-visible {outline:3px solid var(--ac-orange);outline-offset:3px}
+.academy-page h1,.academy-page h2,.academy-page h3 {color:var(--ac-ink);line-height:1.2}
+.academy-page h1 {font-size:clamp(1.8rem,4.2vw,2.75rem);letter-spacing:-.02em;margin:8px 0 14px;max-width:22ch}
+.academy-page h2 {font-size:clamp(1.25rem,2.4vw,1.5rem);margin:0 0 8px}
+.academy-page h3 {font-size:1.08rem;margin:0 0 6px}
+.academy-page p {margin:8px 0}
+.academy-page :where(.ac-shell a) {color:var(--ac-link);text-decoration:underline;text-underline-offset:3px}
+.academy-page :where(.ac-shell a:hover) {color:var(--ac-ink)}
+
+/* Breadcrumb: each link is a 44px target. */
+.ac-crumb {font-size:.9rem;margin:0 0 12px}
+.ac-crumb ol {list-style:none;display:flex;flex-wrap:wrap;column-gap:10px;margin:0;padding:0}
+.ac-crumb li {display:inline-flex;align-items:center;min-height:44px}
+.ac-crumb li+li::before {content:"/";color:var(--ac-muted);margin-right:10px}
+.ac-crumb a {display:inline-flex;align-items:center;min-height:44px}
+.ac-crumb [aria-current] {color:var(--ac-muted)}
+
+.academy-page .ac-eyebrow {font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.84rem;letter-spacing:.1em;font-weight:700;color:#1d5a80;text-transform:uppercase;margin:0}
+.ac-lead {font-size:1.1rem;max-width:60ch;color:var(--ac-text)}
+.ac-muted {color:var(--ac-muted)}
+.ac-small {font-size:.9rem}
+.ac-section {margin:0 0 44px}
+.academy-page .ac-shell > :last-child {margin-bottom:0}
+.ac-section > p {max-width:70ch}
+.ac-section-head {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:14px}
+.ac-section-head p {margin:0;max-width:62ch}
+
+/* Hero: technical grid canvas, navy rule, inventory strip. */
+.ac-hero {position:relative;overflow:hidden;background-color:#fff;background-image:linear-gradient(rgba(31,120,180,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(31,120,180,.07) 1px,transparent 1px);background-size:24px 24px;border:1px solid var(--ac-line);border-top:4px solid var(--ac-ink);border-radius:12px;padding:36px 36px 0;margin-bottom:44px}
+.ac-hero-body {position:relative;max-width:720px}
+.ac-hero-art {position:absolute;right:28px;top:34px;width:300px;height:auto;color:var(--ac-icon)}
+.ac-actions {display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.ac-hero-note {margin:12px 0 28px;font-size:.9rem;color:var(--ac-muted)}
+.ac-inventory {list-style:none;margin:0 -36px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ac-line);background:rgba(244,248,251,.92)}
+.ac-inventory li {display:flex;align-items:center;gap:14px;padding:18px 24px 18px 36px;min-width:0}
+.ac-inventory li + li {border-left:1px solid var(--ac-line);padding-left:24px}
+.ac-inventory svg {flex:none;width:36px;height:36px;color:var(--ac-icon)}
+.ac-inventory strong {display:block;font-size:1.75rem;line-height:1;color:var(--ac-ink);font-variant-numeric:tabular-nums}
+.ac-inventory span {display:block;font-size:.92rem;color:var(--ac-text);line-height:1.3}
+.ac-inventory-note {font-size:.9rem;color:var(--ac-muted);margin:10px 0 0;max-width:none}
+
+/* Buttons. */
+.academy-page .ac-btn {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:11px 20px;border-radius:6px;font-weight:700;text-decoration:none;line-height:1.3;text-align:center;border:2px solid transparent}
+.academy-page .ac-btn-primary {background:var(--ac-orange);border-color:var(--ac-orange);color:var(--ac-orange-ink)}
+.academy-page .ac-btn-primary:hover {background:#e08e06;border-color:#e08e06;color:var(--ac-orange-ink)}
+.academy-page .ac-btn-secondary {background:#fff;border-color:var(--ac-ink);color:var(--ac-ink)}
+.academy-page .ac-btn-secondary:hover {background:var(--ac-tint);color:var(--ac-ink)}
+.academy-page .ac-btn-navy {background:var(--ac-ink);border-color:var(--ac-ink);color:#fff}
+.academy-page .ac-btn-navy:hover {background:var(--ac-navy-deep);border-color:var(--ac-navy-deep);color:#fff}
+.academy-page .ac-btn-sm {min-height:44px;padding:8px 16px;font-size:.95rem}
+.ac-btn svg {width:18px;height:18px;flex:none}
+
+/* Cards and grids. */
+.ac-grid {display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.ac-grid-4 {grid-template-columns:repeat(4,minmax(0,1fr))}
+.ac-card {background:#fff;border:1px solid var(--ac-line);border-radius:10px;padding:20px;min-width:0}
+.academy-page .ac-card h3 a,.academy-page .ac-feature h3 a {color:var(--ac-ink);display:inline-flex;align-items:center;min-height:44px}
+.ac-card p {font-size:.97rem}
+.ac-meta {display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem;color:var(--ac-muted);margin:6px 0 10px;padding:0;list-style:none}
+.ac-status {display:inline-block;font-size:.84rem;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:4px;border:1px solid #b8cad7;background:#f2f7fa;color:var(--ac-ink);line-height:1.4}
+.ac-status-live {background:#e7f3ec;border-color:#9ccbb0;color:#0f5132}
+.ac-status-planned {background:#fff;color:var(--ac-muted);border-style:dashed}
+.ac-status-prep {background:#fff8e9;border-color:#d9a54a;color:#6b4100}
+.ac-list {padding-left:1.2em;margin:8px 0}
+.ac-list li {margin:4px 0}
+.ac-links {list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
+.ac-links a {display:inline-flex;align-items:center;min-height:44px}
+.ac-panel {background:#fff;border:1px solid var(--ac-line);border-radius:10px;padding:24px}
+.ac-panel .ac-links {margin-bottom:0}
+
+/* Featured course. */
+.ac-feature {display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:#fff;border:1px solid var(--ac-line);border-radius:12px;overflow:hidden;margin-bottom:16px}
+.ac-cover {display:block;width:100%;height:100%;min-height:220px;background:var(--ac-ink)}
+.ac-feature-body {padding:26px 28px;display:flex;flex-direction:column;align-items:flex-start}
+.academy-page .ac-feature-body h3 {font-size:1.5rem;margin:6px 0 4px}
+.ac-feature-body .ac-actions {margin-top:auto;padding-top:12px}
+.ac-course-row {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 18px;background:#fff;border:1px dashed #b8cad7;border-radius:10px;padding:16px 20px}
+.ac-course-row h3 {margin:0}
+.ac-course-row p {margin:2px 0 0;font-size:.95rem}
+
+/* Icons: 48 x 48 line icons drawn with currentColor, matching the site's simulation icon set. */
+.ac-icon {display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:10px;background:var(--ac-tint);color:var(--ac-ink);flex:none}
+.ac-icon svg {width:34px;height:34px}
+.ac-school-card {display:flex;flex-direction:column;gap:10px}
+.ac-school-card h3 {margin:4px 0 0}
+.ac-school-card p {margin:0}
+.ac-school-count {margin-top:auto !important;padding-top:6px;font-size:.9rem;color:var(--ac-muted)}
+
+/* Simulator cards. */
+.ac-labs {list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.ac-lab {display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid var(--ac-line);border-top:3px solid var(--ac-icon);border-radius:10px;padding:18px 18px 16px;min-width:0}
+.ac-lab-head {display:flex;align-items:center;gap:12px}
+.ac-lab h3 {margin:2px 0 0;font-size:1.05rem}
+.ac-lab p {margin:0;font-size:.95rem;color:var(--ac-text)}
+.ac-lab .ac-btn {margin-top:auto;align-self:flex-start}
+.academy-page .ac-lab-tag {margin:0;font-size:.85rem;color:var(--ac-muted);font-weight:600;letter-spacing:.02em}
+
+/* Catalog jump links and school sections. */
+.ac-jump {list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 32px}
+.ac-jump a {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--ac-line);border-radius:6px;background:#fff;text-decoration:none;font-weight:600;font-size:.92rem}
+.ac-jump svg {width:20px;height:20px;color:var(--ac-icon)}
+.ac-school {scroll-margin-top:20px;padding-top:4px}
+.ac-school + .ac-school {border-top:1px solid var(--ac-line);padding-top:32px}
+.ac-school-title {display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.ac-school-title h2 {margin:0}
+
+/* Course page header with cover. */
+.ac-course-hero {display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start;margin-bottom:36px}
+.ac-course-hero .ac-cover {border-radius:12px;min-height:0;height:auto;aspect-ratio:12/5}
+.ac-pub {background:#fff;border:1px solid var(--ac-line);border-radius:10px;padding:14px 16px;margin-top:16px;max-width:520px}
+.ac-pub-label {display:flex;justify-content:space-between;gap:12px;font-size:.92rem;margin:0 0 8px}
+.ac-pub-label strong {color:var(--ac-ink)}
+.ac-pub-bar {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
+.ac-pub-bar li {height:10px;border-radius:2px;background:#fff;border:1px dashed #9fb4c4}
+.ac-pub-bar li.ac-on {background:var(--ac-icon);border:1px solid var(--ac-icon)}
+.ac-pub-note {font-size:.88rem;color:var(--ac-muted);margin:8px 0 0}
+
+/* Episodes. */
+.ac-episodes {list-style:none;padding:0;margin:14px 0 0;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.academy-page .ac-planned-h {margin-top:36px}
+.ac-episode {display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:start;background:#fff;border:1px solid var(--ac-line);border-left:4px solid var(--ac-icon);border-radius:10px;padding:18px 18px 16px}
+.ac-episode-no {grid-row:span 3;display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;height:56px;border-radius:8px;background:var(--ac-ink);color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:1.3rem;line-height:1}
+.ac-episode-no small {font-size:.62rem;letter-spacing:.1em;margin-bottom:3px;font-weight:600}
+.academy-page .ac-episode-title {font-size:1.08rem;font-weight:700;color:var(--ac-ink);margin:0;line-height:1.3}
+.ac-episode-detail {display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:.9rem;margin:0}
+.ac-episode-actions {display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:6px 0 0}
+.academy-page .ac-episode p {margin:0}
+.ac-episodes-planned {list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.ac-episode-planned {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:48px;padding:8px 14px;border:1px dashed #b8cad7;border-radius:8px;background:#fbfdfe}
+.ac-episode-planned .ac-episode-no {width:auto;height:auto;background:none;color:var(--ac-muted);font-size:.95rem;display:inline;grid-row:auto}
+.ac-episode-planned .ac-episode-title {font-size:.98rem;font-weight:600;color:var(--ac-text);flex:1 1 140px;min-width:0}
+.ac-episode-planned .ac-status {flex:none}
+.academy-page header > .ac-meta {margin-bottom:16px}
+.ac-footer-note {margin-top:36px;font-size:.9rem;color:var(--ac-muted);border-top:1px solid var(--ac-line);padding-top:16px;max-width:75ch}
+
+@media (max-width:1100px){.ac-hero-art {width:220px;opacity:.55}}
+@media (max-width:980px){
+  .ac-grid-4 {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ac-hero-art {display:none}
+  .ac-course-hero {grid-template-columns:1fr}
+  .ac-course-hero .ac-cover {max-width:560px}
+}
+@media (max-width:768px){
+  html:has(body.academy-page) {scroll-padding-top:132px}
+  .academy-page #siteHeader:empty {min-height:120px}
+}
+@media (max-width:760px){
+  .ac-feature {grid-template-columns:1fr}
+  .ac-cover {min-height:0;height:auto;aspect-ratio:12/5}
+  .ac-course-row {grid-template-columns:auto minmax(0,1fr)}
+  .ac-course-row .ac-btn {grid-column:1 / -1;justify-self:start}
+}
+@media (max-width:600px){
+  .academy-page .ac-shell {padding:12px 16px 8px}
+  .academy-page #siteHeader:empty {min-height:116px}
+  .ac-hero {padding:24px 20px 0;margin-bottom:36px}
+  .ac-inventory {margin:0 -20px}
+  .ac-inventory li,.ac-inventory li + li {flex-direction:column;align-items:flex-start;gap:6px;padding:14px 10px 14px 20px}
+  .ac-inventory li + li {padding-left:12px}
+  .ac-inventory svg {width:28px;height:28px}
+  .ac-inventory strong {font-size:1.45rem}
+  .ac-inventory span {font-size:.88rem}
+  .ac-grid-4 {grid-template-columns:1fr}
+  .ac-school-card {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:4px;align-items:start}
+  .ac-school-card .ac-icon {grid-row:span 3;width:44px;height:44px}
+  .ac-school-card .ac-icon svg {width:28px;height:28px}
+  .ac-school-card .ac-school-count {margin-top:2px !important;padding-top:0}
+  .ac-feature-body {padding:20px}
+  .ac-section {margin-bottom:36px}
+  .ac-episode {padding:16px 14px}
+  .ac-episode-no {width:48px;height:48px;font-size:1.15rem}
+}
+@media (max-width:359px){
+  .ac-actions .ac-btn {flex:1 1 100%}
+  .ac-episode {grid-template-columns:1fr}
+  .ac-episode-no {grid-row:auto}
+}
+@media (prefers-reduced-motion:reduce){.academy-page * {transition:none!important;animation:none!important;scroll-behavior:auto!important}}
