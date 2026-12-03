@@ -51,3 +51,15 @@ Any client-side analytics would need a consent and privacy review, an owner deci
 ## Deferred (separate authorization)
 
 AC1B lesson pages (transcripts, explanations, diagrams, quizzes, click-to-load video), signed-in progress, certificates (AC4 integrity/privacy review), payments, school pages, and the infrastructure remediation register (T1–T13).
+
+## AC1A-R1 visual refinement (owner authorization of 2026-12-03)
+
+Scope: `public/academy/**`, Academy tests and this document only. No header, global CSS, `includes.js`, simulator, lab, Firebase, rules or workflow change.
+
+- **Home:** the approved headline, supporting sentence and both CTAs are unchanged. The hero now sits on a white panel with a light technical grid, a navy top rule and a decorative line drawing of the measurement chain. An inventory strip shows 4 schools, 4 published videos and 4 available simulators. Each count comes from `INVENTORY` in `catalog.js`, which derives it from the registry, and a test checks the page against it. The strip says "published videos", never lessons.
+- **Featured course:** Beyond the Sensor has an original inline SVG cover (transmitter, cable pair, analog-to-digital signal trace, analyzer cabinet, earth symbol) and the primary action "Explore Video Series". Practical Instrumentation Fundamentals stays labelled "In preparation" with a provisional title.
+- **Schools:** each school has an inline 48 × 48 line icon (gauge, flask, plant, simulation monitor) drawn in the same stroke style as the existing simulation icon set. The gauge geometry reuses the site's existing pressure icon. No school pages are built and Industrial Applications is not linked.
+- **Virtual Industrial Laboratory:** the four simulators are shown as cards with icon, type, one-line description and a "Launch simulator" action to the existing canonical URL. The 4–20 mA, calibration and oxygen analyzer icons reuse geometry from the existing approved icon files in `/assets/images/simulations/`; the desalter vessel icon is new.
+- **Beyond the Sensor overview:** episodes 1–4 are full cards with number, title, "Video published", "Academy lesson in preparation" and a "Watch Video" button to YouTube (new tab, labelled for screen readers). Episodes 5–12 are compact, unlinked rows marked "Not yet published", with no dates. A "Series publication" indicator shows 4 of 12 videos published and states that it does not track learners.
+- **Mobile:** focus is kept clear of the fixed bottom nav and the sticky header by `scroll-padding` on Academy pages only (`html:has(body.academy-page)`); the empty header slot reserves its height to stop layout shift; the space before the footer is reduced; every non-inline control is at least 44 px tall.
+- All SVG is inline, `aria-hidden`, with no external references, images, text or scripts (enforced by a test).

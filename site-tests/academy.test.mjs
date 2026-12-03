@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SCHOOLS, COURSES, LABS, ROUTES, BEYOND_THE_SENSOR_EPISODES } from "../public/academy/catalog.js";
+import { SCHOOLS, COURSES, LABS, ROUTES, BEYOND_THE_SENSOR_EPISODES, INVENTORY } from "../public/academy/catalog.js";
 
 const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
 const ORIGIN = "https://www.instmates.com";
@@ -108,18 +108,81 @@ test("Beyond the Sensor overview lists all twelve episodes in order, links only 
   items.forEach((m, i) => {
     const ep = BEYOND_THE_SENSOR_EPISODES[i];
     assert.equal(Number(m[1]), ep.number);
-    assert.ok(m[2].includes(`<p class="ac-episode-title">${ep.title}</p>`), `episode ${ep.number} title`);
+    assert.ok(new RegExp(`class="ac-episode-title">(<span class="sr-only">Episode ${ep.number}: </span>)?${ep.title}<`).test(m[2]), `episode ${ep.number} title`);
     const links = hrefs(m[2]);
     if (ep.videoId) {
       assert.deepEqual(links, [`https://www.youtube.com/watch?v=${ep.videoId}`]);
       assert.match(m[2], /Video published/);
       assert.match(m[2], /Academy lesson in preparation/);
+      assert.match(m[2], />Watch Video<span class="sr-only">: Episode \d+, [^<]+, on YouTube \(opens in a new tab\)<\/span>/);
+      assert.match(m[0], /^<li class="ac-episode" /, "published episodes use the full card");
     } else {
+      assert.match(m[0], /^<li class="ac-episode-planned" /, "planned episodes use the compact row");
+      assert.doesNotMatch(m[2], /<a\b|\b(19|20)\d\d\b/, `episode ${ep.number}: no link and no invented date`);
       assert.deepEqual(links, [], `episode ${ep.number} must not be linked`);
       assert.match(m[2], /Not yet published/);
     }
   });
   assert.match(visible(html), /4 of 12 episodes published as videos/);
+  const published = BEYOND_THE_SENSOR_EPISODES.filter((e) => e.videoId).length;
+  assert.ok(html.includes(`data-publication="${published}/12"`));
+  assert.ok(visible(html).includes(`${published} of 12 videos published`), "publication indicator");
+  const segments = html.match(/<ul class="ac-pub-bar"[^>]*>([\s\S]*?)<\/ul>/)[1];
+  assert.equal((segments.match(/<li/g) || []).length, 12);
+  assert.equal((segments.match(/class="ac-on"/g) || []).length, published);
+  assert.doesNotMatch(visible(html), /progress/i, "publication indicator is not learner progress");
+});
+
+test("R1 home: inventory counts are derived from the registry and say videos, not lessons", () => {
+  assert.deepEqual(INVENTORY, {
+    schools: SCHOOLS.length,
+    publishedVideos: BEYOND_THE_SENSOR_EPISODES.filter((e) => e.videoId).length,
+    simulators: LABS.length,
+  });
+  assert.deepEqual(INVENTORY, { schools: 4, publishedVideos: 4, simulators: 4 });
+  const html = page("/academy/");
+  const inv = html.match(/<ul class="ac-inventory"[\s\S]*?<\/ul>/)[0];
+  const counts = Object.fromEntries([...inv.matchAll(/data-count="(\w+)">[\s\S]*?<strong>(\d+)<\/strong><span>([^<]+)<\/span>/g)].map((m) => [m[1], [Number(m[2]), m[3]]]));
+  assert.deepEqual(counts, {
+    schools: [INVENTORY.schools, "schools"],
+    videos: [INVENTORY.publishedVideos, "published videos"],
+    simulators: [INVENTORY.simulators, "available simulators"],
+  });
+  assert.doesNotMatch(visible(inv), /lesson|complete/i);
+  assert.ok(html.includes('<a class="ac-btn ac-btn-primary" href="/academy/courses/beyond-the-sensor/">Explore Video Series</a>'));
+  assert.match(html, /<article class="ac-feature" data-course="beyond-the-sensor">\s*<svg class="ac-cover"/, "original SVG cover");
+  assert.match(html, /data-course="practical-instrumentation-fundamentals">[\s\S]*?In preparation/);
+});
+
+test("R1 schools and simulator cards: local SVG icons, existing canonical simulator routes", () => {
+  const home = page("/academy/");
+  for (const s of SCHOOLS) {
+    const card = home.match(new RegExp(`<article class="ac-card ac-school-card" data-school="${s.id}">[\\s\\S]*?</article>`));
+    assert.ok(card, `school card ${s.id}`);
+    assert.match(card[0], /<span class="ac-icon"><svg [^>]*aria-hidden="true"/);
+  }
+  assert.ok(!/data-school="industrial-applications">[\s\S]*?<a /.test(home.match(/data-school="industrial-applications">[\s\S]*?<\/article>/)[0]), "no link to an empty school");
+  for (const route of ["/academy/", "/academy/courses/"]) {
+    const html = page(route);
+    const cards = [...html.matchAll(/<li class="ac-lab" data-lab="([^"]+)">([\s\S]*?)<\/li>/g)];
+    assert.deepEqual(cards.map((m) => m[1]), LABS.map((l) => l.id), `${route} simulator cards`);
+    cards.forEach((m, i) => {
+      const lab = LABS[i];
+      assert.deepEqual(hrefs(m[2]), [lab.href], "one launch action to the existing canonical route");
+      assert.ok(m[2].includes(lab.summary), "educational description");
+      assert.ok(m[2].includes(`>Launch simulator<span class="sr-only">: ${lab.title.replace(/&/g, "&amp;")}</span></a>`));
+      assert.match(m[2], /<span class="ac-icon"><svg /);
+    });
+  }
+});
+
+test("R1 visuals: every SVG is inline, decorative and self-contained", () => {
+  for (const r of ROUTES) {
+    for (const m of page(r.path).matchAll(/<svg\b[^>]*>[\s\S]*?<\/svg>/g)) {
+      assert.match(m[0], /^<svg[^>]*aria-hidden="true" focusable="false"/, `${r.path} decorative svg`);
+      assert.doesNotMatch(m[0], /href=|<image|<text|<script|<foreignObject|url\(/i, `${r.path} svg has no external or embedded content`);
+    }
+  }
 });
 
 test("published counts and statuses on home and catalog agree with the registry", () => {
@@ -189,7 +252,7 @@ test("styles: Academy CSS is page-scoped and loaded only by Academy pages", () =
   const css = read("academy/academy.css");
   const selectors = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]+\{/g, "").match(/[^{}]+(?=\{)/g).map((s) => s.trim()).filter(Boolean);
   for (const group of selectors) for (const sel of group.split(",").map((s) => s.trim())) {
-    assert.ok(sel.startsWith(".academy-page") || sel.startsWith(".ac-"), `unscoped selector: ${sel}`);
+    assert.ok(sel.startsWith(".academy-page") || sel.startsWith(".ac-") || sel === "html:has(body.academy-page)", `unscoped selector: ${sel}`);
   }
   assert.doesNotMatch(css, /@import|url\(/, "no external assets");
 });

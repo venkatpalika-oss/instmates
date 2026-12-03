@@ -1,4 +1,4 @@
-// InstMates Academy — static course registry (AC1A).
+// InstMates Academy — static course registry (AC1A, refined in AC1A-R1).
 //
 // Single source of truth for schools, courses and lab links. Academy pages are
 // hand-written static HTML so they read without JavaScript; the site tests
@@ -61,13 +61,30 @@ export const COURSES = [
     labs: ['/simulations/4-20ma-loop/', '/simulations/pressure-transmitter-calibration/'] },
 ];
 
-/** Existing simulators. Academy links to their canonical routes and never modifies them. */
+/**
+ * Existing simulators. Academy links to their canonical routes and never modifies them.
+ * summary: one concise educational description shown on Academy simulator cards.
+ */
 export const LABS = [
-  { id: '4-20ma-loop', title: '4–20 mA transmitter & loop', href: '/simulations/4-20ma-loop/' },
-  { id: 'pressure-transmitter-calibration', title: 'Pressure Transmitter Calibration', href: '/simulations/pressure-transmitter-calibration/' },
-  { id: 'desalter', title: 'Desalter Training Simulator', href: '/labs/desalter/' },
-  { id: 'oxymitter-4000', title: 'Oxymitter 4000 Oxygen Analyzer', href: '/labs/oxymitter-4000/' },
+  { id: '4-20ma-loop', title: '4–20 mA transmitter & loop', href: '/simulations/4-20ma-loop/', kind: 'Instrumentation simulator',
+    summary: 'Scale a transmitter output and trace current-loop faults from the field device to the PLC or DCS input.' },
+  { id: 'pressure-transmitter-calibration', title: 'Pressure Transmitter Calibration', href: '/simulations/pressure-transmitter-calibration/', kind: 'Calibration bench',
+    summary: 'Run a five-point pressure calibration and compare as-found and as-left results against tolerance.' },
+  { id: 'desalter', title: 'Desalter Training Simulator', href: '/labs/desalter/', kind: 'Process unit lab',
+    summary: 'Raise the interface, bias a protection channel and compare process, DCS trend and ESD views.' },
+  { id: 'oxymitter-4000', title: 'Oxymitter 4000 Oxygen Analyzer', href: '/labs/oxymitter-4000/', kind: 'Analyzer lab',
+    summary: 'Explore in-situ flue-gas oxygen measurement and analyzer diagnostics on an educational model.' },
 ];
+
+/**
+ * Inventory shown on the Academy home. Every count is derived from verified registry
+ * content; published videos are not Academy lessons (every lesson is still null).
+ */
+export const INVENTORY = {
+  schools: SCHOOLS.length,
+  publishedVideos: BEYOND_THE_SENSOR_EPISODES.filter((e) => e.videoId).length,
+  simulators: LABS.length,
+};
 
 /** Every Academy route built in AC1A. Indexable routes are exactly those in the sitemap. */
 export const ROUTES = [
