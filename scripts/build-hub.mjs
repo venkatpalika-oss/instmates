@@ -214,7 +214,7 @@ ${sectionsHtml}
 
 <div id="siteFooter"></div>
 
-<script src="/assets/js/includes.js?v=2026-02-20"></script>
+<script src="/assets/js/includes.js?v=2026-12-16c"></script>
 <script type="module" src="/assets/js/hub.js?v=2026-09-07"></script>
 
 </body>

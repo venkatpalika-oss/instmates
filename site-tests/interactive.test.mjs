@@ -408,3 +408,40 @@ test("search index: fresh, public paths only, and it finds the pilot pages", () 
   assert.equal(search(idx, "4-20 mA scaling")[0].path, "/knowledge/field/signals/4-20ma/scaling-calculation/");
   assert.equal(search(idx, "zzzz-nothing").length, 0);
 });
+
+test("release asset versioning: changed scripts and styles load fresh without a hard refresh", async () => {
+  const mount = read("assets/js/interactive/mount.js");
+  const V = mount.match(/export const ASSET_VERSION = "([^"]+)"/)[1];
+  // every page loads includes.js with the current release version
+  const pages = (await import("node:fs")).readdirSync(PUBLIC, { recursive: true }).filter((f) => f.endsWith(".html"));
+  let n = 0;
+  for (const f of pages) {
+    for (const m of read(f).matchAll(/\/assets\/js\/includes\.js(\?v=[^"']*)?["']/g)) { assert.equal(m[1], `?v=${V}`, f); n++; }
+    for (const m of read(f).matchAll(/\/assets\/css\/interactive\.css(\?v=[^"']*)?["']/g)) assert.equal(m[1], `?v=${V}`, f);
+  }
+  assert.ok(n > 100, `${n} includes.js references`);
+  const inc = read("assets/js/includes.js");
+  assert.ok(inc.includes(`/assets/js/interactive/mount.js?v=${V}`)); assert.ok(inc.includes(`/assets/js/related.js?v=${V}`));
+  // lazily loaded modules carry the version; none is imported unversioned
+  assert.doesNotMatch(mount, /import\("\.\/components\/[a-z-]+\.js"\)/);
+  assert.equal([...mount.matchAll(/import\(`\.\/components\/[a-z-]+\.js\?v=\$\{ASSET_VERSION\}`\)/g)].length,
+    (await import("node:fs")).readdirSync(path.join(PUBLIC, "assets/js/interactive/components")).filter((f) => f.endsWith(".js") && f !== "dom.js").length);
+  assert.ok(read("assets/js/interactive/data/index.js").includes(`./signals-4-20ma.js?v=${V}`));
+  assert.ok(mount.includes(`./data/index.js?v=${V}`));
+  // existing scripts modified by this release
+  assert.ok(read("index.html").includes(`/assets/js/home.js?v=${V}`));
+  assert.ok(read("profiles/index.html").includes(`/assets/js/profiles.js?v=${V}`));
+  assert.ok(read("simulations/4-20ma-loop/index.html").includes(`/assets/js/simulations/loop-page.js?v=${V}`));
+  for (const f of ["assets/js/home.js", "assets/js/related.js"]) assert.ok(read(f).includes(`./content-map.js?v=${V}`), f);
+  // hosting: HTML always revalidated, service worker never cached, JS/CSS cached 1 h (hence the versions)
+  const fb = JSON.parse((await import("node:fs")).readFileSync(new URL("../firebase.json", import.meta.url), "utf8"));
+  const hdr = (src) => fb.hosting.headers.find((h) => h.source === src).headers.find((x) => x.key === "Cache-Control").value;
+  assert.equal(hdr("**"), "public, max-age=0, must-revalidate");
+  assert.match(hdr("/service-worker.js"), /no-store/);
+  assert.match(hdr("**/*.@(js|css|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|mp4|txt|xml|json)"), /max-age=3600/);
+  // service worker: pages and scripts network-first, only images/fonts cache-first
+  const sw = read("service-worker.js");
+  assert.match(sw, /request\.mode === "navigate"\) \{\s*event\.respondWith\(networkFirst/);
+  assert.match(sw, /JS, CSS, JSON, includes: always try the network first\.\s*event\.respondWith\(networkFirst\(request\)\)/);
+  assert.match(sw, /function isStaticAsset\(url\) \{\s*return \/\\\.\(png\|jpg\|jpeg\|gif\|webp\|svg\|ico\|woff2\?\|ttf\)\$\/i/);
+});

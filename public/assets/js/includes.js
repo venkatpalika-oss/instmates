@@ -58,7 +58,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (/^\/(knowledge|case-studies|blog)\//.test(location.pathname) && !document.querySelector('script[src^="/assets/js/related.js"]')) {
     const related = document.createElement("script");
     related.type = "module";
-    related.src = "/assets/js/related.js?v=2026-09-07";
+    related.src = "/assets/js/related.js?v=2026-12-16c";
     document.body.appendChild(related);
   }
 
@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (document.querySelector("[data-im]") && !document.querySelector('script[src^="/assets/js/interactive/mount.js"]')) {
     const im = document.createElement("script");
     im.type = "module";
-    im.src = "/assets/js/interactive/mount.js?v=2026-12-16b";
+    im.src = "/assets/js/interactive/mount.js?v=2026-12-16c";
     document.body.appendChild(im);
   }
 

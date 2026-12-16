@@ -13,10 +13,10 @@
    No network reads beyond these static modules; no Firebase.
 ========================================================= */
 
-import { loadItem } from "./data/index.js?v=2026-12-16b";
+import { loadItem } from "./data/index.js?v=2026-12-16c";
 
 /** Cache-busting version for lazily loaded modules (hosting caches JS for 1 hour). */
-export const ASSET_VERSION = "2026-12-16b";
+export const ASSET_VERSION = "2026-12-16c";
 
 export const COMPONENTS = Object.freeze({
   "fault-finder": () => import(`./components/fault-finder.js?v=${ASSET_VERSION}`),

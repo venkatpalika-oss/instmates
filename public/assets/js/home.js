@@ -19,7 +19,7 @@
 ========================================================= */
 
 import { TERMS, COVERAGE, HUB_MIN_RESOURCES, termBySlug } from "./taxonomy.js";
-import { RESOURCES, resourcesFor, resourcesUnder } from "./content-map.js";
+import { RESOURCES, resourcesFor, resourcesUnder } from "./content-map.js?v=2026-12-16c";
 import { idParam } from "./safe-html.js";
 
 export const HOME_LIMITS = Object.freeze({ cases: 3, discussions: 3, discussionScan: 12, people: 6, excerpt: 160 });

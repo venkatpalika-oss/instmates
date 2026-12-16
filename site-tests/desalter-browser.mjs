@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { SIMULATIONS } from '../public/assets/js/simulations/catalog.js';
 import { fileURLToPath } from 'node:url';
 import { resolve, sep, extname } from 'node:path';
 const require=createRequire(import.meta.url);
@@ -328,7 +329,7 @@ try{
  await cr.close();check('local slash/no-slash route, UTM query retention and reload');
  // Existing anonymous labs use their real local assets; no outside requests allowed.
  const cs=await browser.newContext();const ps=await watch(cs);
- await ps.goto(base+'/simulations/');await ps.waitForSelector('.sim-card');assert.equal(await ps.locator('.sim-card').count(),3);
+ await ps.goto(base+'/simulations/');await ps.waitForSelector('.sim-card');assert.ok(SIMULATIONS.length>=3);assert.equal(await ps.locator('.sim-card').count(),SIMULATIONS.length);for(const s of SIMULATIONS) assert.equal(await ps.locator(`.sim-card[href="${s.href}"]`).count(),1,`catalog card for ${s.id}`);
  await ps.goto(base+'/simulations/4-20ma-loop/');await ps.locator('#pv').fill('10');assert.equal(await ps.locator('#tx-reading').innerText(),'20.00 mA');
  await ps.goto(base+'/simulations/pressure-transmitter-calibration/');await ps.waitForFunction(()=>document.getElementById('measured')?.textContent==='4.000 mA');await ps.locator('#record').click();assert.equal(await ps.locator('#found-records li').count(),1);
  await cs.close();check('three-entry catalog, 4–20 mA response and pressure observation smoke checks');

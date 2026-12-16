@@ -10,7 +10,7 @@
 ========================================================= */
 
 export const MODULES = Object.freeze({
-  "signals-4-20ma": () => import("./signals-4-20ma.js?v=2026-12-16b")
+  "signals-4-20ma": () => import("./signals-4-20ma.js?v=2026-12-16c")
 });
 
 export async function loadModule(name) {

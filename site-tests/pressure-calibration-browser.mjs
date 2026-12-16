@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { SIMULATIONS } from '../public/assets/js/simulations/catalog.js';
 const require=createRequire(import.meta.url);
 const {chromium}=require('playwright');
 let server;
@@ -72,7 +73,7 @@ try {
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('#record').evaluate(e=>getComputedStyle(e).animationName),'none');check('reduced-motion static comprehension');
  const accessibility=[];for(const width of [1440,320]){await page.setViewportSize({width,height:900});const r=await new AxeBuilder({page}).include('#main').analyze();accessibility.push({width,violations:r.violations});assert.deepEqual(r.violations,[]);}await writeFile(`${output}/accessibility.json`,JSON.stringify(accessibility,null,2));check('axe desktop and mobile');
  assert.ok(await page.locator('img').evaluateAll(es=>es.every(e=>e.complete&&e.naturalWidth>0)));check('local equipment loaded');
- await page.goto(base+'/simulations/');await page.waitForSelector('.sim-card');assert.equal(await page.locator('.sim-card').count(),3);assert.equal(await page.locator('#lab-count').innerText(),'3 working simulations');assert.equal(await page.locator('#process-measurement .sim-card[href="/labs/desalter/"]').count(),1);assert.match(await page.locator('.sim-card[href="/simulations/pressure-transmitter-calibration/"]').innerText(),/AVAILABLE · LAB 02/);await page.setViewportSize({width:1440,height:1000});await shot('catalog-three-simulations');await page.locator('.sim-card[href="/simulations/pressure-transmitter-calibration/"]').click();await page.waitForSelector('#record');check('catalog lab identity and working destination');
+ await page.goto(base+'/simulations/');await page.waitForSelector('.sim-card');assert.ok(SIMULATIONS.length>=3);assert.equal(await page.locator('.sim-card').count(),SIMULATIONS.length);for(const s of SIMULATIONS) assert.equal(await page.locator(`.sim-card[href="${s.href}"]`).count(),1,`catalog card for ${s.id}`);assert.equal(await page.locator('#lab-count').innerText(),`${SIMULATIONS.length} working simulations`);assert.equal(await page.locator('#process-measurement .sim-card[href="/labs/desalter/"]').count(),1);assert.match(await page.locator('.sim-card[href="/simulations/pressure-transmitter-calibration/"]').innerText(),/AVAILABLE · LAB 02/);await page.setViewportSize({width:1440,height:1000});await shot('catalog-three-simulations');await page.locator('.sim-card[href="/simulations/pressure-transmitter-calibration/"]').click();await page.waitForSelector('#record');check('catalog lab identity and working destination');
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);check('zero runtime console resource and external requests');
  await writeFile(`${output}/browser-results.json`,JSON.stringify({passed:checks.length,checks,errors,external},null,2));console.log(JSON.stringify({passed:checks.length,checks},null,2));
 }finally{await browser.close();if(server)await new Promise(r=>server.close(r));}

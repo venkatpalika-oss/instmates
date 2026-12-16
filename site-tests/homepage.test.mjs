@@ -218,7 +218,7 @@ test("home: SEO metadata kept (canonical, description, social, structured data, 
 test("home: no second taxonomy, no legacy scripts, no denied collections, no third-party scripts or embeds", () => {
   assert.doesNotMatch(HOME_HTML, /data-slug=|data-term=/, "index.html must not carry taxonomy data");
   assert.doesNotMatch(HOME_JS, /\bterm\(|export const TERMS|coverage:\s*"/, "home.js must not define taxonomy terms");
-  assert.ok(HOME_JS.includes('from "./taxonomy.js"') && HOME_JS.includes('from "./content-map.js"'));
+  assert.ok(HOME_JS.includes('from "./taxonomy.js"') && /from "\.\/content-map\.js(\?v=[\w-]+)?"/.test(HOME_JS));
   assert.doesNotMatch(HOME_HTML, /case-ticker\.js|caseTickerTrack/, "caseStudies collection is denied by rules; ticker must not return");
   assert.doesNotMatch(HOME_JS, /collection\(db, "(users|caseStudies|questions|answers)"\)/);
   assert.doesNotMatch(HOME_CODE, /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML\(|document\.write\(/, "user data must be rendered with textContent");
