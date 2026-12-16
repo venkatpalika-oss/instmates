@@ -1,4 +1,4 @@
-import { DEFAULTS, simulate, DIAGNOSTICS, CHALLENGES } from './loop-model.js';
+import { DEFAULTS, simulate, DIAGNOSTICS, CHALLENGES, FAULTS } from './loop-model.js';
 import { number, text, format, setMeter } from './ui.js';
 const $ = id => document.getElementById(id);
 const numeric = ['lrv','urv','pv','dcsLrv','dcsUrv','manual','stuck','zero','span'];
@@ -154,4 +154,13 @@ $('challenge-form').addEventListener('submit',e=>{
   e.currentTarget.querySelector('button[type="submit"]').disabled=true;
   for (const radio of document.querySelectorAll('[name="diagnosis"]')) radio.disabled=true;
 });
-apply(DEFAULTS); update();
+// Interactive platform: a link such as /simulations/4-20ma-loop/#fault=open
+// opens the workbench with that fault preset (used by Fault Finder outcomes).
+// Only known fault keys are accepted; anything else starts from DEFAULTS.
+export function presetFromHash(hash) {
+  const m = /^#fault=([a-z]+)$/.exec(hash || '');
+  return m && Object.prototype.hasOwnProperty.call(FAULTS, m[1]) ? { ...DEFAULTS, fault: m[1] } : null;
+}
+const preset = presetFromHash(location.hash);
+apply(preset || DEFAULTS); update();
+if (preset) $('signal-path').scrollIntoView({ block: 'start' });

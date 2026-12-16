@@ -63,6 +63,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // =====================================================
+  // 🧩 INTERACTIVE COMPONENTS (interactive platform, Phase 2) —
+  // one shared mounting point. Only pages that contain [data-im]
+  // elements load the loader; every other page loads nothing new.
+  // =====================================================
+
+  if (document.querySelector("[data-im]") && !document.querySelector('script[src^="/assets/js/interactive/mount.js"]')) {
+    const im = document.createElement("script");
+    im.type = "module";
+    im.src = "/assets/js/interactive/mount.js?v=2026-12-16";
+    document.body.appendChild(im);
+  }
+
+  // =====================================================
   // 📱 MOBILE BOTTOM NAV (GLOBAL INJECTION)
   // =====================================================
 

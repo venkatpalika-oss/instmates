@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>4–20 mA Loop Resistance & Voltage Budget | InstMates</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <meta name="description"
+        content="Will a 2-wire transmitter reach 20 mA? Work out the 4–20 mA loop voltage budget from supply voltage, receiver resistance, cable and barriers, with a live calculator." />
+
+  <link rel="stylesheet" href="/assets/css/style.css?v=2026-01-22" />
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16" />
+  <link rel="canonical" href="https://www.instmates.com/knowledge/field/signals/4-20ma/loop-resistance/" />
+</head>
+
+<body data-page="field-420ma-loop-resistance">
+
+<!-- ================= HEADER ================= -->
+<div id="siteHeader"></div>
+
+<!-- ================= BREADCRUMBS ================= -->
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/">Home</a><span>›</span>
+  <a href="/knowledge/">Knowledge</a><span>›</span>
+  <a href="/knowledge/field/">Field Instrumentation</a><span>›</span>
+  <a href="/knowledge/field/signals/">Signals</a><span>›</span>
+  <a href="/knowledge/field/signals/4-20ma/">4–20 mA</a><span>›</span>
+  <span class="current">Loop Resistance & Voltage Budget</span>
+</nav>
+
+<main class="container">
+
+<section class="panel">
+  <h1>4–20 mA Loop Resistance & Voltage Budget</h1>
+
+  <aside class="im-quick" aria-labelledby="quick-title">
+    <h2 id="quick-title">Quick answer</h2>
+    <p>A 2-wire transmitter needs a minimum voltage at its own terminals. Whatever the supply gives, every resistance in the loop takes <strong>I × R</strong> away from it.</p>
+    <p><strong>Voltage at transmitter = supply − I × (receiver + cable) − other drops.</strong> Check it at the highest current the loop must carry (20 mA, or the high alarm current).</p>
+  </aside>
+</section>
+
+<div data-im="calculator" data-im-data="signals-4-20ma#calc-loop-voltage"></div>
+
+<section class="panel">
+  <h2>Why loop resistance matters</h2>
+  <p>
+    In a 4–20 mA loop the transmitter controls the current. The supply only has to provide enough
+    voltage for that current to flow through everything in series. As the current rises toward
+    20 mA, the voltage lost in the receiver resistor, the cable and any barrier rises with it,
+    so the transmitter is left with less.
+  </p>
+  <p>
+    If the voltage at the transmitter terminals falls below its minimum (from the datasheet), the
+    output can no longer rise: the reading stops short of the upper range, or a high alarm current
+    is never reached. At low currents the same loop can look perfectly healthy.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>The calculation</h2>
+  <ul class="checklist">
+    <li>Cable loop resistance = 2 × one-way length × conductor resistance per length</li>
+    <li>Total loop resistance = receiver input resistance + cable loop resistance (+ any resistive devices)</li>
+    <li>Voltage at transmitter = supply − I × total resistance − other series voltage drops</li>
+    <li>Maximum total loop resistance = (supply − transmitter minimum − other drops) ÷ I</li>
+  </ul>
+  <p class="muted">Example: 24 V supply, 250 Ω receiver, 500 m one way of 1.0 mm² cable (2 × 0.5 km × 18.1 Ω/km ≈ 18 Ω), checked at 22 mA:
+  24 − 0.022 × 268 ≈ 18.1 V at the transmitter, comfortably above a 10.5 V minimum.</p>
+</section>
+
+<section class="panel">
+  <h2>Field symptoms of a short voltage budget</h2>
+  <ul class="checklist">
+    <li>Reading tops out below 100% even though the process is higher</li>
+    <li>High alarm current (for example 21 mA or more) never reaches the DCS</li>
+    <li>Problem appears after adding a barrier, isolator, indicator or a longer cable</li>
+    <li>Several loops on a weak or overloaded supply misbehave at high signal</li>
+  </ul>
+  <p class="muted">
+    Measure the terminal voltage at the transmitter while the loop is at high current, under your site's
+    procedure, and compare it with the datasheet minimum.
+  </p>
+</section>
+
+<div data-im="next-step" data-im-data="signals-4-20ma#next-loop-resistance"></div>
+
+<section class="panel">
+  <div class="action-row">
+    <a class="btn btn-ghost" href="/knowledge/field/signals/4-20ma/scaling-calculation/">← Back to Scaling & Calculation</a>
+    <a class="btn btn-primary" href="/knowledge/field/signals/4-20ma/troubleshooting/">Next: Troubleshooting →</a>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= FOOTER ================= -->
+<div id="siteFooter"></div>
+
+<script src="/assets/js/includes.js?v=2026-12-16"></script>
+</body>
+</html>

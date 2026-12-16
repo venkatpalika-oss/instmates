@@ -10,6 +10,7 @@
         content="Complete 4–20 mA loop guide for technicians – working principle, live zero concept, wiring types, scaling, calibration, diagnostics, and field troubleshooting." />
 
   <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16" />
   <!-- ================= FAQ SCHEMA ================= -->
 <script type="application/ld+json">
 {
@@ -81,6 +82,17 @@
 <p class="muted">
 Category: Field Instrumentation · Analog Signals · Control Systems
 </p>
+
+<aside class="im-quick" aria-labelledby="quick-title">
+  <h2 id="quick-title">Quick answer</h2>
+  <p>A 4–20 mA loop sends a measurement as a current: <strong>4 mA = 0%, 20 mA = 100%, 12 mA = 50%</strong>. 0 mA means the loop is broken, and 3.6 mA or less or 21 mA or more is usually a transmitter fault signal (NAMUR NE 43).</p>
+  <ul>
+    <li><a href="/knowledge/field/signals/4-20ma/troubleshooting/">Reading wrong? Use the fault finder</a></li>
+    <li><a href="/knowledge/field/signals/4-20ma/scaling-calculation/">Convert mA to engineering units</a></li>
+  </ul>
+</aside>
+
+<div data-im="hotspots" data-im-data="signals-4-20ma#loop-diagram"></div>
 
 <!-- ====================================================== -->
 <h2>What Is a 4–20 mA Signal?</h2>
@@ -255,6 +267,12 @@ Always isolate field, wiring, and control system step-by-step.
 
 </article>
 
+<div data-im="sim-launch" data-im-data="signals-4-20ma#sim-loop"></div>
+
+<section id="check" aria-label="Fundamentals quiz">
+<div data-im="assessment" data-im-data="signals-4-20ma#quiz-fundamentals"></div>
+</section>
+
 <!-- ====================================================== -->
 <!-- RELATED BLOG SECTION -->
 <!-- ====================================================== -->
@@ -299,6 +317,8 @@ Always isolate field, wiring, and control system step-by-step.
 
   </div>
 </section>
+
+<div data-im="next-step" data-im-data="signals-4-20ma#next-hub"></div>
 
 </main>
 

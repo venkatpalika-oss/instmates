@@ -9,6 +9,7 @@
         content="Complete 4–20 mA troubleshooting master guide for instrument technicians. Diagnose no signal, fixed 4 mA, fixed 20 mA, unstable loops, grounding issues and wiring faults using practical field logic." />
 
   <link rel="stylesheet" href="/assets/css/style.css?v=2026-01-22" />
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16" />
   <link rel="canonical" href="https://www.instmates.com/knowledge/field/signals/4-20ma/troubleshooting/" />
 </head>
 
@@ -32,7 +33,16 @@
     4–20 mA loop problems using field logic — not guesswork.
     Always measure current first before changing configuration.
   </p>
+  <aside class="im-quick" aria-labelledby="quick-title">
+    <h2 id="quick-title">Quick answer</h2>
+    <p><strong>Measure the loop current first.</strong> 0 mA means no supply or a broken loop. A steady 4 mA is usually a valid 0% reading. 3.6 mA or less, or 21 mA or more, is the transmitter signalling a fault. Correct current with a wrong DCS value points to scaling or configuration.</p>
+  </aside>
 </section>
+
+<div data-im="fault-finder" data-im-data="signals-4-20ma#tree-troubleshoot"></div>
+
+<details class="im-reference">
+<summary>Full reference: golden rule and all five problem checklists</summary>
 
 <section class="panel">
   <h2>Golden Rule Before Troubleshooting</h2>
@@ -98,6 +108,8 @@
   </ul>
 </section>
 
+</details>
+
 <section class="panel">
   <h2>Final Field Rule</h2>
   <p class="muted">
@@ -106,6 +118,12 @@
     Most “bad transmitters” are actually bad installations.
   </p>
 </section>
+
+<div data-im="sim-launch" data-im-data="signals-4-20ma#sim-loop"></div>
+
+<div data-im="assessment" data-im-data="signals-4-20ma#quiz-troubleshooting"></div>
+
+<div data-im="next-step" data-im-data="signals-4-20ma#next-troubleshooting"></div>
 
 <!-- ====================================================== -->
 <!-- RELATED BLOG ARTICLES -->
@@ -158,8 +176,8 @@
       ← Back to Wiring Types
     </a>
     <a class="btn btn-primary"
-       href="/knowledge/field/signals/4-20ma/loop-resistance.html">
-      Next: Loop Resistance →
+       href="/knowledge/field/signals/4-20ma/case-study/">
+      Next: Field Case Study →
     </a>
   </div>
 </section>
