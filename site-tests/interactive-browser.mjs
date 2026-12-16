@@ -101,19 +101,33 @@ try {
 
   const { page } = await newPage({ width: 1366, height: 900 });
 
-  // Fault finder: every decision path, through the real UI.
+  // Fault finder: every decision path, through the real UI, on desktop and mobile.
   const tree = DATA["tree-troubleshoot"];
   const paths = allPaths(tree);
-  await ready(page, "/knowledge/field/signals/4-20ma/troubleshooting/");
-  const ff = page.locator(".im-ff");
-  for (const p of paths) {
-    if (await ff.getByRole("button", { name: "Start over" }).isVisible()) await ff.getByRole("button", { name: "Start over" }).click();
-    for (let i = 0; i < p.length - 1; i++) {
-      const opt = tree.nodes[p[i]].options.find((o) => o.next === p[i + 1]);
-      await ff.locator(".im-option", { hasText: opt.label }).first().click();
+  const runAllPaths = async (pg) => {
+    await ready(pg, "/knowledge/field/signals/4-20ma/troubleshooting/");
+    const f = pg.locator(".im-ff");
+    for (const p of paths) {
+      if (await f.getByRole("button", { name: "Start over" }).isVisible()) await f.getByRole("button", { name: "Start over" }).click();
+      for (let i = 0; i < p.length - 1; i++) {
+        const opt = tree.nodes[p[i]].options.find((o) => o.next === p[i + 1]);
+        await f.getByRole("button", { name: opt.label, exact: true }).click();
+      }
+      const n = tree.nodes[p.at(-1)];
+      await assert.doesNotReject(f.locator(".im-ff-outcome-title", { hasText: n.title }).waitFor({ timeout: 3000 }));
+      const eyebrow = await f.locator(".im-eyebrow").nth(1).textContent();
+      assert.equal(eyebrow, n.unverified ? "Not verified" : "Probable cause · verify before acting", p.join(" → "));
     }
-    await assert.doesNotReject(ff.locator(".im-ff-outcome-title", { hasText: tree.nodes[p.at(-1)].title }).waitFor({ timeout: 3000 }));
+    return f;
+  };
+  {
+    const mobile = await newPage({ width: 390, height: 844 });
+    await runAllPaths(mobile.page);
+    assert.ok(await overflow(mobile.page), "mobile fault finder: horizontal overflow");
+    await shot(mobile.page, "fault-finder-mobile-outcome", false);
+    await mobile.context.close();
   }
+  const ff = await runAllPaths(page);
   // Back button and keyboard focus.
   await ff.getByRole("button", { name: "Start over" }).click();
   await ff.locator(".im-option").first().click();
@@ -121,12 +135,13 @@ try {
   await ff.getByRole("button", { name: "← Back" }).click();
   assert.match(await ff.locator(".im-ff-question").textContent(), /What loop current do you measure/);
   await shot(page, "fault-finder-outcome", false);
-  checks.push(`fault finder: all ${paths.length} decision paths reach their outcome in the browser; Back and focus work`);
+  checks.push(`fault finder: all ${paths.length} decision paths reach their outcome on desktop and mobile, with the probable-cause / not-verified label; Back and focus work`);
 
   // Sim launch preset.
   await ff.getByRole("button", { name: "Start over" }).click().catch(() => {});
-  await ff.locator(".im-option", { hasText: "About 0 mA" }).click();
-  await ff.locator(".im-option", { hasText: "Yes, the supply is healthy" }).click();
+  await ff.getByRole("button", { name: "About 0 mA (no current)", exact: true }).click();
+  await ff.getByRole("button", { name: "Yes, the supply is healthy", exact: true }).click();
+  await ff.getByRole("button", { name: "About 0 V", exact: true }).click();
   await ff.getByRole("link", { name: "Try the open-loop fault" }).click();
   await page.waitForURL(/4-20ma-loop\/#fault=open$/);
   await page.waitForFunction(() => document.getElementById("fault") && document.getElementById("fault").value === "open");
@@ -145,22 +160,39 @@ try {
   await calc.getByLabel("Known value").fill("8");
   assert.deepEqual(await outs(), ["8 mA", "25 %", "25 bar"]);
   await calc.getByLabel("Known value").fill("3.5");
-  assert.match(await calc.locator(".im-band").textContent(), /failure-signal zone/);
+  assert.match(await calc.locator(".im-band").textContent(), /failure-signal region \(low\)/);
+  assert.match(await calc.locator(".im-band").textContent(), /Read the transmitter diagnostics before concluding/);
+  await calc.getByLabel("Known value").fill("3.7");
+  assert.match(await calc.locator(".im-band").textContent(), /transition region/);
+  await calc.getByLabel("Known value").fill("0");
+  assert.match(await calc.locator(".im-band").textContent(), /polarity/);
   await calc.getByLabel("I know the").selectOption("pv");
   await calc.getByLabel("Lower range value (LRV)").fill("-50"); await calc.getByLabel("Upper range value (URV)").fill("50");
   await calc.getByLabel("Known value").fill("0");
   assert.deepEqual(await outs(), ["12 mA", "50 %", "0 bar"]);
   await calc.getByLabel("Upper range value (URV)").fill("-60");
   assert.match(await calc.locator(".im-error").textContent(), /URV must be greater than LRV/);
-  checks.push("scaling calculator: worked examples, NAMUR band, negative range, invalid range message");
+  checks.push("scaling calculator: worked examples, NE 43 failure/transition/no-current regions, negative range, invalid range message");
 
   // Loop voltage calculator.
   await ready(page, "/knowledge/field/signals/4-20ma/loop-resistance/");
   const lv = page.locator(".im-calc");
-  assert.match(await lv.locator(".im-band").textContent(), /^OK: 7\.6 V above/);
+  const band = () => lv.locator(".im-band").textContent();
+  const tx = async () => (await lv.locator(".im-out-value").first().textContent());
+  assert.equal(await tx(), "18.1 V"); assert.match(await band(), /^7\.6 V above the entered transmitter minimum/);
+  assert.ok(await lv.getByLabel(/Transmitter minimum voltage \(illustrative default/).isVisible());
+  assert.ok(await lv.getByLabel(/Conductor resistance \(illustrative default/).isVisible());
   await lv.getByLabel("Supply voltage").fill("16");
-  assert.match(await lv.locator(".im-band").textContent(), /^Not enough voltage/);
-  checks.push("loop voltage calculator: page example (18.1 V, 7.6 V margin) and a failing budget");
+  assert.equal(await tx(), "10.1 V"); assert.match(await band(), /^Insufficient compliance voltage/);
+  await lv.getByLabel("Supply voltage").fill("24");
+  await lv.getByLabel("Receiver input resistance").fill("675"); await lv.getByLabel("Cable length (one way)").fill("0");
+  await lv.getByLabel("Check at loop current").fill("20");
+  assert.equal(await tx(), "10.5 V"); assert.match(await band(), /^Zero margin/); assert.match(await band(), /not a healthy design/);
+  await lv.getByLabel("Supply voltage").fill("-1");
+  assert.match(await lv.locator(".im-error").textContent(), /must not be negative/);
+  await lv.getByLabel("Supply voltage").fill("0");
+  assert.match(await lv.locator(".im-error").textContent(), /greater than 0 V/);
+  checks.push("loop voltage calculator: 18.1 V example, insufficient (16 V), zero margin not healthy, negative and zero supply rejected, illustrative labels shown");
 
   // Hotspots by keyboard.
   await ready(page, "/knowledge/field/signals/4-20ma/");
@@ -177,11 +209,23 @@ try {
   // Assessment: all correct.
   const quiz = page.locator(".im-as");
   for (const q of DATA["quiz-fundamentals"].questions) {
-    await quiz.locator(".im-option", { hasText: q.options[q.answer] }).click();
+    await quiz.getByRole("button", { name: q.options[q.answer], exact: true }).click();
     await quiz.locator(".im-btn-primary").click();
   }
   assert.match(await quiz.locator("h3").textContent(), /^5 of 5 correct$/);
-  checks.push("assessment: 5 questions answered, score shown");
+  // Answer positions change between draws; the right option is still the one marked correct.
+  const q0 = DATA["quiz-fundamentals"].questions[0];
+  const seen = new Set();
+  for (let n = 0; n < 16; n++) {
+    await page.reload(); await page.waitForFunction(() => document.querySelector(".im-as .im-option"));
+    const labels = await quiz.locator(".im-option").allTextContents();
+    seen.add(labels.indexOf(q0.options[q0.answer]));
+    await quiz.getByRole("button", { name: q0.options[q0.answer], exact: true }).click();
+    assert.equal(await quiz.locator(".im-option.is-right").textContent(), q0.options[q0.answer], "mapped answer highlighted");
+    assert.match(await quiz.locator(".im-good").textContent(), /^Correct\./);
+  }
+  assert.ok(seen.size >= 2, `correct answer appeared at positions ${[...seen]}`);
+  checks.push("assessment: 5 questions answered by answer text, score shown; answer position varies across draws and the mapped answer is marked correct");
 
   // Case challenge: a wrong then right answer, then reveal.
   await ready(page, "/knowledge/field/signals/4-20ma/case-study/");

@@ -9,7 +9,7 @@ Nothing on this branch is merged or deployed to production. A pull request deplo
 |---|---|
 | 1 Foundation | Done for the items listed below. Logged-in experience and security rules were reviewed, not changed. Analytics baseline needs an owner decision (§ Decisions). |
 | 2 Reusable components | Done: 9 components + loader + shared CSS + analytics helper. |
-| 3 Pilot (4–20 mA) | Done: 10 pages connected (hub, basics, live zero, scaling, new loop resistance page, troubleshooting, diagnostics, calibration, case study, simulator preset). Needs owner engineering review before merge. |
+| 3 Pilot (4–20 mA) | Done: 10 pages connected (hub, basics, live zero, scaling, new loop resistance page, troubleshooting, diagnostics, calibration, case study, simulator preset). Engineering review of `db6f978` received; all 13 mandatory corrections applied (§ Engineering review corrections). Awaiting final owner acceptance. |
 | 4 Expansion | Not started (waits for the pilot to pass review, per the instruction). |
 | 5 Community and retention | Not started: needs Firestore data-model and rules changes, which are owner-deployed. |
 | 6 Monetization | Not started: needs the AdSense publisher ID and a consent (CMP) decision. No placeholder IDs inserted. |
@@ -40,15 +40,56 @@ Nothing on this branch is merged or deployed to production. A pull request deplo
 New: `public/assets/js/interactive/**`, `public/assets/css/interactive.css`, `public/assets/search-index.json`, `public/search/index.html`, `public/knowledge/field/signals/4-20ma/loop-resistance.html`, `scripts/build-search-index.mjs`, `site-tests/interactive.test.mjs`, `site-tests/interactive-browser.mjs`.
 Changed: `assets/js/includes.js` (one shared mount point), `assets/js/simulations/loop-page.js` (`#fault=<known key>` preset), `assets/js/content-map.js` and `sitemap.xml` (new page), pilot pages listed above, `knowledge/index.html` (search box).
 
-## Test results (this branch)
+## Engineering review corrections (owner review of `db6f978`)
+
+The owner accepted the component architecture in principle and confirmed the Loop Resistance model. The corrections below were required before merge authorization. The mathematical model of the loop voltage calculator is unchanged.
+
+| # | Correction | Where |
+|---|---|---|
+| 1 | "Short circuit in wiring" removed as a cause of fixed 20 mA. A short bypasses the transmitter; current is then set by supply, resistance and current limiting, so expect a high or over-range current. | `troubleshooting.html` (Problem 3), `wiring-types.html`, fault finder `out-high-loop` |
+| 2 | "Signal drop due to loop resistance" replaced by insufficient transmitter compliance voltage (current is not lost along the cable; resistance limits the highest current). | `troubleshooting.html` (Problem 5), `loop-resistance.html`, `loop-wiring.html`, `420ma-basics.html`, hub |
+| 3 | Active/passive guidance: active AI powering a 2-wire transmitter; passive AI with external loop supply; separately powered transmitters with active or passive current outputs. | Hub `#active-passive`, `loop-wiring.html#active-passive`, `troubleshooting.html`, fault finder `out-input-path`, hotspot "PLC/DCS analog input" |
+| 4 | NAMUR NE 43 rewritten everywhere: no current (0 mA), failure-signal low (≤3.6), transition (3.6–3.8), underrange (3.8–4), normal (4–20), overrange (20–20.5), transition (20.5–21), failure-signal high (≥21). A failure-region current is a symptom, not proof of an internal failure. | `live-zero.html` and `diagnostics.html` (new region diagram and table), hub, `420ma-basics.html`, scaling calculator (`ne43Region`), fault finder (`alarm-low`, `alarm-high`, `out-transition`), quizzes, hotspot |
+| 5 | 0 mA no longer presented as proof of an open circuit: supply failure, polarity, transmitter failure and barrier/isolator faults included. | All pilot pages, hub FAQ JSON-LD, fault finder (`zero-supply` → `zero-tx-voltage` → `out-supply` / `out-open` / `out-zero-at-tx`) |
+| 6 | Plugged impulse line: trapped pressure can freeze the reading anywhere in the range, not only at 4 mA. | `diagnostics.html`, `troubleshooting.html`, `case-study.html`, case challenge, fault finder (`frozen-fixed` → `out-frozen`), hotspot |
+| 7 | Outcomes are "probable cause · verify before acting"; every question except the first has a "can't confirm" option leading to `out-unverified` ("Not verified"). | Fault finder data and label |
+| 8 | Shield grounding: no general rule; follow approved installation drawings, EMC, hazardous-area design and manufacturer recommendations. | Fault finder `out-noise`, hotspot, `troubleshooting.html`, `diagnostics.html`, `wiring-types.html` |
+| 9 | Unsupported "80% of loop issues are wiring, grounding or power related" removed. | `troubleshooting.html` |
+| 10 | DP flow: current is linear with the configured output variable (DP, or calculated flow); square-root extraction applied once. | `scaling-calculation.html#dp-flow`, scaling calculator note, fault finder `out-scaling` |
+| 11 | Assessment answer positions shuffled on every draw (Fisher–Yates, `shuffleOptions`), correct answer tracked through the shuffle. Duplicate options rejected. | `components/assessment.js` |
+| 12 | Hotspot diagram redrawn as one series current path: supply → fuse/barrier → field cable → JB → transmitter (+/−) → return → 250 Ω receiver → supply, with current-direction arrows. | `loop-diagram` in `data/signals-4-20ma.js` |
+| 13 | Safety: hazardous areas, SIS bypass procedure, output forcing, overrides, live-loop testing, and no changing an operating process only to test. Removed "change the process" from fault-finder help. | Troubleshooting "Work safely" panel (above the fault finder), fault-finder safety text, `calibration.html` (Steps 1 and 6), `loop-resistance.html` |
+
+Loop voltage calculator: unchanged model `V_tx = supply − I × (receiver + 2 × length × r) − other drops`. Added a `status` (`ok`, `zero-margin`, `insufficient`); zero margin is never shown as healthy. Input validation: non-numbers, negatives, zero supply, zero or >30 mA current and >100 km rejected; zero resistance, length and drops accepted. The 10.5 V minimum and 18.1 Ω/km are labelled illustrative defaults on the inputs, in the notes and on the page.
+
+Also corrected while reviewing: hub "current is immune to cable resistance" (now conditional on compliance voltage); `420ma-basics.html` "cable resistance does not affect signal accuracy" (same); "Configuration scaling mismatch" and "Incorrect scaling in DCS" moved out of the field-current causes of fixed 4/20 mA; `out-high-loop` no longer links to the simulator's input-bypass fault (which shows 0 mA at the input, not a high current).
+
+Reachability: Loop Resistance is now linked from the Knowledge Hub card and the 4–20 mA hub topic list, and is in the sitemap and search index. `/search/` is `noindex`, so it is intentionally not in the sitemap; it is reachable from the header and the Knowledge Hub search box.
+
+Cache: hosting caches JS and CSS for 1 hour, so component, data and stylesheet URLs now carry `?v=2026-12-16b`.
+
+Changed files: `assets/css/interactive.css`, `assets/js/includes.js`, `assets/js/interactive/{mount.js, data/index.js, data/signals-4-20ma.js, components/assessment.js, components/calculator.js, components/fault-finder.js}`, `assets/search-index.json`, `search/index.html` (stylesheet version), `knowledge/index.html`, and under `knowledge/field/signals/4-20ma/`: `index`, `420ma-basics`, `live-zero`, `diagnostics`, `troubleshooting`, `scaling-calculation`, `loop-resistance`, `loop-wiring`, `wiring-types`, `calibration`, `case-study` (all `.html`); `site-tests/interactive.test.mjs`, `site-tests/interactive-browser.mjs`.
+
+## Test results (this branch, after corrections)
 
 | Suite | Result |
 |---|---|
-| `site-tests` static (`node --test`) | **180 / 180 pass** (162 at baseline + 1 homepage + 17 interactive) |
-| `interactive-browser.mjs` (new) | **PASS** — 11 pages × desktop 1366 px and mobile 390 px; all 15 fault-finder paths clicked through; calculators, hotspots by keyboard, case challenge, quiz, search, simulator preset; axe WCAG 2.2 AA clean on all new components; 0 console errors, 0 local HTTP errors |
+| `site-tests` static (`node --test`) | **200 / 200 pass** (180 before + 20 new: six owner-supplied terminal-voltage cases, status and zero margin, invalid/zero/negative inputs, insufficient supply, long cables, illustrative labels, every NE 43 boundary, answer-shuffle mapping, series diagram, page corrections, probable-cause/unverified branches, path walks, reachability) |
+| `interactive-browser.mjs` | **PASS** — 11 pages × desktop 1366 px and mobile 390 px, axe WCAG 2.2 AA clean on components; all **34** fault-finder paths clicked on desktop **and** mobile with the right label; loop calculator 18.1 V / insufficient / zero margin / invalid input; NE 43 regions in the scaling calculator; quiz answered by text with the answer position varying across 16 reloads; 0 console errors, 0 local HTTP errors |
 | `homepage-browser.mjs` | **PASS** |
-| `simulations-`, `pressure-calibration-`, `desalter-browser.mjs` | Fail on the same pre-existing assertion as `main` (catalog shows 4 simulations, tests expect 3; see branch `fix/four-simulation-browser-expectations`). With only that count corrected in a temporary copy outside the repository, **all three pass** on this branch. |
-| `firestore-tests` (emulator) | Not run: Firebase CLI not available here. `firestore.rules`, `storage.rules` and indexes are **unchanged** on this branch. |
+| `simulations-`, `pressure-calibration-`, `desalter-browser.mjs` | Fail only on the pre-existing catalog count (4 simulations, tests expect 3), as on `main`. With only that count corrected in a temporary copy outside the repository, **all three pass**. |
+| `firestore-tests` (emulator) | Not run: Firebase CLI not available here. `firestore.rules`, `storage.rules`, indexes, data and authentication configuration are **unchanged**. |
+
+Owner-supplied loop voltage cases (all pass, tolerance 1e-9 V):
+
+| Case | Expected V at transmitter | Status with illustrative 10.5 V minimum |
+|---|---|---|
+| 24 V, 250 Ω, 500 m, 18.1 Ω/km, 22 mA | 18.1018 | ok (7.60 V margin) |
+| same, 4 mA | 22.9276 | ok |
+| same, 20 mA | 18.638 | ok |
+| supply 16 V, 22 mA | 10.1018 | insufficient (−0.40 V) |
+| receiver 750 Ω, 22 mA | 7.1018 | insufficient (−3.40 V) |
+| extra 8 V series drop, 22 mA | 10.1018 | insufficient (−0.40 V) |
 
 Run locally:
 
@@ -58,13 +99,19 @@ node scripts/build-search-index.mjs --check
 node site-tests/interactive-browser.mjs   # needs playwright and @axe-core/playwright
 ```
 
-## Review required (owner, before merge)
+## Engineering review checklist (final owner acceptance)
 
-1. **Engineering accuracy of the pilot data** in `public/assets/js/interactive/data/signals-4-20ma.js`: the fault-finder outcomes, hotspot texts, case-challenge clues and quiz answers. Written as generic loop logic, consistent with the simulator's reviewed `DIAGNOSTICS`, NAMUR NE 43 default bands, no vendor codes.
-2. **Existing text that looks technically questionable** (not changed, flagged only):
-   - `4-20ma/troubleshooting.html` "Problem 3 – Fixed at 20 mA: Short circuit in wiring". A short between the field wires bypasses the transmitter; the current is then set by the supply, the receiver resistance and any current limit, so it usually reads high (often over-range or bad quality) rather than a steady 20 mA. Suggest wording such as "high or over-range reading".
-   - Same page, "Problem 5: Signal drop due to loop resistance". A current loop does not lose current over resistance; too much resistance limits the maximum current the transmitter can drive (now explained on the Loop Resistance page).
-3. **Loop voltage defaults**: 10.5 V minimum transmitter voltage and 18.1 Ω/km for 1.0 mm² copper are typical values, labelled "from datasheet".
+- [ ] Troubleshooting: quick answer and Problems 1–5 (0 mA causes, fixed 4/20 mA, short gives high/over-range, compliance voltage, active/passive)
+- [ ] Live Zero and Diagnostics: NE 43 region diagram and table, fail-low/fail-high wording, DCS threshold wording
+- [ ] Fault finder: 20 outcomes read as probable causes; "Not verified" branch; 0 mA via terminal voltage; alarm-low/high split on diagnostics; transition region; frozen reading
+- [ ] Hotspot diagram: series path, polarity marks, arrows, caption (passive input + external supply; active card variant described)
+- [ ] Active/passive section on the hub and the Loop Wiring page
+- [ ] Scaling page DP-flow section and calculator notes
+- [ ] Loop Resistance page: compliance wording, illustrative-default labels, zero-margin message, forcing/SIS caution
+- [ ] Calibration page: Step 1 safety items and new Step 6 return to service
+- [ ] Case study and case challenge: a plugged line can freeze the reading anywhere in the range
+- [ ] Quizzes: reworded NE 43 and 0 mA questions; answers appear in different positions
+- [ ] Safety wording acceptable for site use (hazardous area, SIS, forcing, overrides, no process changes for testing)
 
 ## Known limitations
 
@@ -73,10 +120,14 @@ node site-tests/interactive-browser.mjs   # needs playwright and @axe-core/playw
 - The media component is built and unit-tested but not placed on a pilot page: no 4–20 mA video ID exists yet, and none was invented.
 - Assessment scores and fault-finder progress are not saved (Phase 5).
 - The logged-in experience was not exercised in the browser suites (they run signed-out with stubbed Firebase).
+- Outside the pilot, `knowledge/field/pressure/zero-shift-after-shutdown.html` still says "over 80% of cases are impulse line related". Not changed: pressure modules are out of scope for this PR.
+- The simulator model is unchanged: it marks receiver quality BAD below 3.8 mA and above 20.5 mA, a simulator convention that is stricter than the NE 43 transition bands described on the pages.
+- The hotspot diagram draws one arrangement (2-wire transmitter, external supply, passive input). The active-card variant is described in the caption and the active/passive section, not drawn.
+- The preview channel uses the live Firebase project (same Firestore, Auth and rules as production). Do not post test content there.
 
 ## Decisions for the owner
 
-1. Approve the engineering content (Review required, above).
+1. Final acceptance of the engineering corrections (checklist above).
 2. Sitewide GA4 with Consent Mode, so the new `im_*` interaction events can be measured beyond the homepage (currently GA4 is on 1 of 119 pages).
 3. Phase 5 data model and rules (moderation, learning progress, fault of the day), shared with the Flutter app.
 4. Phase 6 AdSense publisher ID, ads.txt and CMP.

@@ -9,7 +9,7 @@
         content="Real field case study involving 4–20 mA signal fault, wrong assumptions, troubleshooting logic, diagnostic flow and final resolution." />
 
   <link rel="stylesheet" href="/assets/css/style.css?v=2026-01-22" />
-  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16" />
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16b" />
   <link rel="canonical" href="https://www.instmates.com/knowledge/field/signals/4-20ma/case-study/" />
 </head>
 
@@ -126,6 +126,12 @@
     from reaching the sensing element, causing the transmitter to correctly
     output its Lower Range Value (4 mA).
   </p>
+  <p class="muted">
+    The reading sat at 4 mA because the pressure on the transmitter side of the blockage was at or
+    near the lower range value. A plugged impulse line does not always give 4 mA: pressure trapped
+    behind a blockage can freeze the reading at any value within the range, so a reading that stops
+    responding to process changes deserves the same check.
+  </p>
 </section>
 
 <!-- ===================================================== -->
@@ -177,8 +183,9 @@
 <section class="panel">
   <h3>Lesson Learned</h3>
   <p class="muted">
-    A stable 4 mA reading is usually a valid measurement at LRV,
-    not a hardware failure. Diagnose the loop logically before replacing equipment.
+    A stable 4 mA reading is often a valid measurement at LRV or a process-connection problem,
+    not a hardware failure. Measure the loop, compare with an independent reading and check the
+    process connection before replacing equipment.
   </p>
 </section>
 </details>

@@ -78,7 +78,8 @@
   </svg>
 
   <p class="muted">
-    If the loop opens anywhere, current drops to 0 mA.
+    If the loop opens anywhere, current stops (0 mA). The transmitter needs a minimum terminal
+    (compliance) voltage, so supply voltage and total loop resistance must be checked.
   </p>
 </section>
 
@@ -161,11 +162,11 @@
   <h2>Field Troubleshooting Logic</h2>
 
   <ul class="checklist">
-    <li>No signal on 2-wire → Check loop continuity first</li>
+    <li>No signal on 2-wire → Check supply voltage, then the series path (continuity only when isolated), polarity and any barrier</li>
     <li>No signal on 3-wire → Verify supply voltage</li>
-    <li>Signal fixed at 4 mA → Check underrange or sensor fault</li>
-    <li>Signal fixed at 20 mA → Possible saturation or wiring short</li>
-    <li>Unstable reading → Inspect grounding and shielding</li>
+    <li>Signal fixed at 4 mA → Check the process connection, test or simulation mode and the range</li>
+    <li>Signal fixed at 20 mA → Check the process, test mode and the range. A short that bypasses the transmitter usually gives a high or over-range current, not a steady 20 mA</li>
+    <li>Unstable reading → Check terminals, routing and grounding against the approved installation drawings</li>
   </ul>
 </section>
 

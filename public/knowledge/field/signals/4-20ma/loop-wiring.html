@@ -127,6 +127,19 @@
   </p>
 </section>
 
+<!-- ================= ACTIVE / PASSIVE ================= -->
+<section class="panel" id="active-passive">
+  <h3>Active and Passive Inputs and Outputs</h3>
+  <p>Exactly one source must power the loop. Match the input channel to the device:</p>
+  <ul class="checklist">
+    <li><strong>Active (loop-powered) analog input + 2-wire transmitter:</strong> the input card supplies the loop voltage. No external supply.</li>
+    <li><strong>Passive analog input + 2-wire transmitter:</strong> an external loop supply is wired in series with the transmitter and the input.</li>
+    <li><strong>Separately powered (4-wire) transmitter with an active current output:</strong> the transmitter drives the loop, so it connects to a passive input. Wiring it to an active input puts two sources in the loop.</li>
+    <li><strong>Separately powered transmitter with a passive current output:</strong> the output needs loop power from an active input or an external supply, like a 2-wire transmitter.</li>
+  </ul>
+  <p class="muted">Terminal names and options vary by manufacturer. Follow the input card and transmitter terminal drawings and your loop drawings.</p>
+</section>
+
 <!-- ================= COMPARISON ================= -->
 <section class="panel">
   <h3>Quick Comparison</h3>
@@ -176,8 +189,9 @@
   </p>
 
   <p class="muted">
-    If voltage at transmitter falls below minimum operating requirement,
-    signal instability occurs.
+    If the voltage at the transmitter would fall below its minimum (compliance) voltage, the
+    transmitter cannot drive the higher currents: readings clip below the top of the range or the
+    high alarm current is not reached. Current is not lost along the cable.
   </p>
 </section>
 

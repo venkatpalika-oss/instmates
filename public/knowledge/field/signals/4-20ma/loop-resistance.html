@@ -9,7 +9,7 @@
         content="Will a 2-wire transmitter reach 20 mA? Work out the 4–20 mA loop voltage budget from supply voltage, receiver resistance, cable and barriers, with a live calculator." />
 
   <link rel="stylesheet" href="/assets/css/style.css?v=2026-01-22" />
-  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16" />
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16b" />
   <link rel="canonical" href="https://www.instmates.com/knowledge/field/signals/4-20ma/loop-resistance/" />
 </head>
 
@@ -35,7 +35,7 @@
 
   <aside class="im-quick" aria-labelledby="quick-title">
     <h2 id="quick-title">Quick answer</h2>
-    <p>A 2-wire transmitter needs a minimum voltage at its own terminals. Whatever the supply gives, every resistance in the loop takes <strong>I × R</strong> away from it.</p>
+    <p>A 2-wire transmitter needs a minimum voltage at its own terminals (its compliance or lift-off voltage). Whatever the supply gives, every resistance in the loop takes <strong>I × R</strong> away from it. The current is the same everywhere in the series loop: resistance does not make current "drop" along the cable, it limits the highest current the transmitter can drive.</p>
     <p><strong>Voltage at transmitter = supply − I × (receiver + cable) − other drops.</strong> Check it at the highest current the loop must carry (20 mA, or the high alarm current).</p>
   </aside>
 </section>
@@ -51,9 +51,11 @@
     so the transmitter is left with less.
   </p>
   <p>
-    If the voltage at the transmitter terminals falls below its minimum (from the datasheet), the
-    output can no longer rise: the reading stops short of the upper range, or a high alarm current
-    is never reached. At low currents the same loop can look perfectly healthy.
+    If the voltage at the transmitter terminals would fall below its minimum (from the datasheet),
+    the transmitter has insufficient compliance voltage and the output can no longer rise: the reading
+    stops short of the upper range, or a high alarm current is never reached. At low currents the
+    same loop can look perfectly healthy. A design with zero or negative margin is not acceptable:
+    leave margin for supply tolerance, cable temperature and ageing, as your design standard requires.
   </p>
 </section>
 
@@ -66,7 +68,8 @@
     <li>Maximum total loop resistance = (supply − transmitter minimum − other drops) ÷ I</li>
   </ul>
   <p class="muted">Example: 24 V supply, 250 Ω receiver, 500 m one way of 1.0 mm² cable (2 × 0.5 km × 18.1 Ω/km ≈ 18 Ω), checked at 22 mA:
-  24 − 0.022 × 268 ≈ 18.1 V at the transmitter, comfortably above a 10.5 V minimum.</p>
+  24 − 0.022 × 268.1 = 18.10 V at the transmitter, comfortably above an illustrative 10.5 V minimum.</p>
+  <p class="muted"><strong>Illustrative defaults.</strong> The calculator's 10.5 V transmitter minimum and 18.1 Ω/km conductor resistance are typical example values only. Use the actual transmitter datasheet (including any HART or display requirement), the cable datasheet at operating temperature, and the datasheets of barriers, isolators and indicators.</p>
 </section>
 
 <section class="panel">
@@ -78,8 +81,12 @@
     <li>Several loops on a weak or overloaded supply misbehave at high signal</li>
   </ul>
   <p class="muted">
-    Measure the terminal voltage at the transmitter while the loop is at high current, under your site's
-    procedure, and compare it with the datasheet minimum.
+    Measure the terminal voltage at the transmitter while the loop carries a high current, under your
+    site's procedure, and compare it with the datasheet minimum. To get a high current, use the
+    transmitter's loop test (output forcing) only with operations' agreement and the loop's control,
+    interlock and alarm functions handled, and never on an SIS loop without its authorized bypass
+    procedure. Do not change the operating process just to make the test. Remove the forced output
+    afterwards.
   </p>
 </section>
 

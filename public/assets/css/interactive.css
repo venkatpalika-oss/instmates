@@ -54,8 +54,8 @@
 .im-out-value{font-size:1.25rem;color:#fff;font-variant-numeric:tabular-nums}
 .im-bar{height:10px;background:#e2e9f1;border-radius:5px;overflow:hidden}.im-bar span{display:block;height:100%;background:var(--im-amber);transition:width .2s}
 .im-band{margin:10px 0;padding:8px 10px;border-radius:8px;background:#ecf8ef;color:#123b1f}
-.im-band[data-band="saturation"],.im-band[data-band="under"],.im-band[data-band="over"]{background:#fff8eb;color:#4a3200}
-.im-band[data-band="fault-low"],.im-band[data-band="fault-high"]{background:#fdf0ec;color:#5a1606}
+.im-band[data-band="underrange"],.im-band[data-band="overrange"],.im-band[data-band="transition-low"],.im-band[data-band="transition-high"]{background:#fff8eb;color:#4a3200}
+.im-band[data-band="failure-low"],.im-band[data-band="failure-high"],.im-band[data-band="no-current"],.im-band[data-band="negative"]{background:#fdf0ec;color:#5a1606}
 .im-formula{font:500 .86rem/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--im-muted)}
 .im-notes{margin:8px 0 0;padding-left:1.2em;color:var(--im-muted);font-size:.9rem}
 .im-invalid .im-out-value{opacity:.5}

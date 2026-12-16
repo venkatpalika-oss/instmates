@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (document.querySelector("[data-im]") && !document.querySelector('script[src^="/assets/js/interactive/mount.js"]')) {
     const im = document.createElement("script");
     im.type = "module";
-    im.src = "/assets/js/interactive/mount.js?v=2026-12-16";
+    im.src = "/assets/js/interactive/mount.js?v=2026-12-16b";
     document.body.appendChild(im);
   }
 

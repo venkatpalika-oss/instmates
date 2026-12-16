@@ -86,7 +86,7 @@ export function render(el, tree) {
     if (n.outcome) {
       track("im_fault_finder_outcome", { tree: tree.id, outcome: current, steps: history.length });
       stage.append(
-        h("p", { class: "im-eyebrow" }, "Most likely"),
+        h("p", { class: "im-eyebrow" }, n.unverified ? "Not verified" : "Probable cause · verify before acting"),
         h("h3", { class: "im-ff-outcome-title" }, n.title),
         n.summary ? h("p", {}, n.summary) : null,
         h("p", { class: "im-label" }, "Check, in this order"),

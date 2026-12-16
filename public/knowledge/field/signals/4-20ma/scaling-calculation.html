@@ -9,7 +9,7 @@
         content="4–20 mA scaling and calculation explained for instrument technicians. Convert mA to engineering units and engineering units to mA using formulas, worked examples, and field logic." />
 
   <link rel="stylesheet" href="/assets/css/style.css?v=2026-01-22" />
-  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16" />
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16b" />
   <link rel="canonical" href="https://www.instmates.com/knowledge/field/signals/4-20ma/scaling-calculation/" />
 </head>
 
@@ -178,8 +178,29 @@ mA =
     <li>Units mismatch (bar vs kPa)</li>
     <li>4–20 reversed (20–4 configuration)</li>
     <li>Scaling applied twice (transmitter + DCS)</li>
-    <li>Incorrect square root extraction for DP flow</li>
+    <li>Square-root extraction for DP flow missing, or applied twice</li>
   </ul>
+</section>
+
+<!-- ====================================================== -->
+<section class="panel" id="dp-flow">
+  <h2>DP Flow and Square-Root Extraction</h2>
+  <p>
+    The current is always linear with the transmitter's <strong>configured output variable</strong>.
+    For a DP flow measurement that variable can be either of two things:
+  </p>
+  <ul class="checklist">
+    <li><strong>Differential pressure (linear transfer function):</strong> 4–20 mA is linear with DP. Flow is proportional to √DP, so the PLC/DCS must apply square-root extraction.</li>
+    <li><strong>Calculated flow (square-root transfer function in the transmitter):</strong> 4–20 mA is already linear with flow. The PLC/DCS must <em>not</em> apply square-root extraction again.</li>
+  </ul>
+  <p>
+    Example, linear DP output: 12 mA = 50% of DP span, which is √0.5 ≈ 70.7% of maximum flow.
+    With a square-root transfer function, 12 mA = 50% of flow.
+  </p>
+  <p class="muted">
+    Check the transmitter transfer function and the DCS input configuration together, and apply the
+    extraction once only. Low-flow cutoff settings also differ between the two arrangements.
+  </p>
 </section>
 
 <!-- ====================================================== -->

@@ -2,6 +2,8 @@
    Knowledge assessment (short check)
    Item: { type:"assessment", id, title, questions:[{ q, options:[…], answer, why }] }
    One question at a time, immediate explanation, score at the end.
+   Answer positions are shuffled every time a question is drawn; the correct
+   answer is tracked through the shuffle (shuffleOptions), never by position.
    Nothing is stored; progress tracking belongs to Phase 5 (owner decision).
 ========================================================= */
 
@@ -13,12 +15,26 @@ export function validateAssessment(a) {
   (a.questions || []).forEach((q, i) => {
     if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= (q.options || []).length) errors.push(`q${i + 1}: answer index out of range`);
     if (!q.why) errors.push(`q${i + 1}: explanation missing`);
+    if (new Set(q.options || []).size !== (q.options || []).length) errors.push(`q${i + 1}: duplicate options`);
   });
   if (!a.questions || a.questions.length < 2) errors.push("needs at least 2 questions");
   return errors;
 }
 
-export function render(el, item) {
+/**
+ * Shuffle a question's options (Fisher–Yates) and map the correct answer to its new position.
+ * rand: () => [0, 1), injectable for tests.
+ */
+export function shuffleOptions(q, rand = Math.random) {
+  const order = q.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return { options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer), order };
+}
+
+export function render(el, item, { rand = Math.random } = {}) {
   if (!item || item.type !== "assessment") throw new Error("assessment item expected");
   const errs = validateAssessment(item);
   if (errs.length) throw new Error(errs.join("; "));
@@ -28,7 +44,8 @@ export function render(el, item) {
   let score = 0;
 
   function drawQ(i) {
-    const q = item.questions[i];
+    const src = item.questions[i];
+    const q = { ...src, ...shuffleOptions(src, rand) };
     const qid = nextId("as-q");
     const fb = h("div", { class: "im-cc-feedback" });
     let done = false;

@@ -27,33 +27,64 @@ export function scaling({ lrv, urv, from, value }) {
   else if (from === "ma") { ma = value; pv = fromCurrent(ma, lrv, urv); pct = (ma - 4) / 16 * 100; }
   else if (from === "pct") { pct = value; ma = 4 + pct * 0.16; pv = fromCurrent(ma, lrv, urv); }
   else throw new RangeError("Unknown input.");
-  // NAMUR NE 43 bands are the common default; actual alarm levels are configurable per instrument.
-  const band = ma < 3.6 ? "fault-low" : ma < 3.8 ? "under" : ma <= 20.5 ? (ma < 4 || ma > 20 ? "saturation" : "normal") : ma < 21 ? "over" : "fault-high";
-  return { pv, ma, pct, band };
+  return { pv, ma, pct, band: ne43Region(ma) };
+}
+
+/**
+ * NAMUR NE 43 default signal regions. Actual alarm levels and directions are
+ * configurable per instrument, and the PLC/DCS applies its own thresholds.
+ * A current in a failure-signal region is a symptom, not proof of a device failure.
+ */
+export function ne43Region(ma) {
+  if (!Number.isFinite(ma)) throw new RangeError("Enter a number.");
+  if (ma < 0) return "negative";
+  if (ma === 0) return "no-current";
+  if (ma <= 3.6) return "failure-low";
+  if (ma < 3.8) return "transition-low";
+  if (ma < 4) return "underrange";
+  if (ma <= 20) return "normal";
+  if (ma <= 20.5) return "overrange";
+  if (ma < 21) return "transition-high";
+  return "failure-high";
 }
 
 export const BAND_TEXT = Object.freeze({
-  "normal": "Inside the 4–20 mA measuring range.",
-  "saturation": "Slightly outside 4–20 mA but inside the usual 3.8–20.5 mA measuring band (NAMUR NE 43 default). Check whether the process is beyond the configured range.",
-  "under": "Between 3.6 and 3.8 mA: below the usual measuring band. Many systems treat this as under-range or bad quality.",
-  "over": "Between 20.5 and 21 mA: above the usual measuring band. Many systems treat this as over-range or bad quality.",
-  "fault-low": "3.6 mA or less: in the NAMUR NE 43 failure-signal zone (or an open/unpowered loop at 0 mA). Investigate the loop or transmitter diagnostics, not the scaling.",
-  "fault-high": "21 mA or more: in the NAMUR NE 43 failure-signal zone. Check transmitter diagnostics."
+  "negative": "Below 0 mA: not a possible loop current. Check the value and the configured range.",
+  "no-current": "0 mA: no current is flowing. Possible causes include an open circuit, loop supply failure, incorrect polarity, a failed transmitter, or a barrier or isolator fault. This is not a scaling problem.",
+  "failure-low": "3.6 mA or less: NAMUR NE 43 failure-signal region (low). A transmitter set to fail low may be reporting a detected fault, but low supply voltage or a wiring fault can also cause this. Read the transmitter diagnostics before concluding.",
+  "transition-low": "Between 3.6 and 3.8 mA: NE 43 transition region. Neither valid measurement nor a defined failure signal. Investigate.",
+  "underrange": "Between 3.8 and 4 mA: NE 43 underrange. Still measurement information: the process is below the lower range value.",
+  "normal": "Inside the 4–20 mA normal measuring range.",
+  "overrange": "Between 20 and 20.5 mA: NE 43 overrange. Still measurement information: the process is above the upper range value.",
+  "transition-high": "Between 20.5 and 21 mA: NE 43 transition region. Neither valid measurement nor a defined failure signal. Investigate.",
+  "failure-high": "21 mA or more: NAMUR NE 43 failure-signal region (high). A transmitter set to fail high may be reporting a detected fault, but a short that bypasses the transmitter can also cause this. Read the transmitter diagnostics before concluding."
 });
 
-/** Loop voltage budget for a 2-wire transmitter. Resistances in Ω, length in m, r in Ω/km. */
+/** Margins within this many volts of zero are reported as zero margin (never as healthy). */
+export const ZERO_MARGIN_V = 1e-6;
+
+/**
+ * Loop voltage budget for a 2-wire transmitter. Resistances in Ω, length in m, r in Ω/km.
+ * Model: V_tx = supply − I × (receiver + 2 × length × r) − other series drops.
+ * status: "ok" (positive margin), "zero-margin" (no margin: not a healthy design),
+ *         "insufficient" (the transmitter cannot drive this current).
+ */
 export function loopVoltage({ supply, receiverOhm, lengthM, ohmPerKm, otherDropV, minTxV, currentMa }) {
   for (const [k, v] of Object.entries({ supply, receiverOhm, lengthM, ohmPerKm, otherDropV, minTxV, currentMa })) {
-    if (!Number.isFinite(v) || v < 0) throw new RangeError(`${k} must be a number ≥ 0.`);
+    if (typeof v !== "number" || !Number.isFinite(v)) throw new RangeError(`${k} must be a number.`);
+    if (v < 0) throw new RangeError(`${k} must not be negative.`);
   }
-  if (currentMa <= 0 || currentMa > 30) throw new RangeError("Loop current must be between 0 and 30 mA.");
+  if (supply <= 0) throw new RangeError("Supply voltage must be greater than 0 V.");
+  if (currentMa <= 0 || currentMa > 30) throw new RangeError("Loop current must be greater than 0 and at most 30 mA.");
+  if (lengthM > 100000) throw new RangeError("Cable length must be at most 100 km.");
   const i = currentMa / 1000;
   const cableOhm = 2 * lengthM * ohmPerKm / 1000; // out and back
   const totalOhm = receiverOhm + cableOhm;
   const atTx = supply - i * totalOhm - otherDropV;
   const margin = atTx - minTxV;
   const maxOhm = (supply - otherDropV - minTxV) / i;
-  return { cableOhm, totalOhm, atTx, margin, maxOhm, ok: margin >= 0 };
+  const status = margin > ZERO_MARGIN_V ? "ok" : margin >= -ZERO_MARGIN_V ? "zero-margin" : "insufficient";
+  return { cableOhm, totalOhm, atTx, margin, maxOhm, status, ok: status === "ok" };
 }
 
 function field(label, attrs, unit) {
@@ -109,9 +140,9 @@ function renderLoop(el, item, status) {
     supply: field("Supply voltage", { value: d.supply, min: 0 }, "V"),
     receiverOhm: field("Receiver input resistance", { value: d.receiverOhm, min: 0 }, "Ω"),
     lengthM: field("Cable length (one way)", { value: d.lengthM, min: 0 }, "m"),
-    ohmPerKm: field("Conductor resistance", { value: d.ohmPerKm, min: 0 }, "Ω/km"),
+    ohmPerKm: field("Conductor resistance (illustrative default: use cable datasheet)", { value: d.ohmPerKm, min: 0 }, "Ω/km"),
     otherDropV: field("Other series drops (barrier, indicator)", { value: d.otherDropV, min: 0 }, "V"),
-    minTxV: field("Transmitter minimum voltage (datasheet)", { value: d.minTxV, min: 0 }, "V"),
+    minTxV: field("Transmitter minimum voltage (illustrative default: use transmitter datasheet)", { value: d.minTxV, min: 0 }, "V"),
     currentMa: field("Check at loop current", { value: d.currentMa, min: 0, max: 30 }, "mA")
   };
   const oTx = out("Voltage at transmitter"), oMargin = out("Margin"), oCable = out("Cable resistance (loop)"), oMax = out("Max total loop resistance");
@@ -121,10 +152,14 @@ function renderLoop(el, item, status) {
       const r = loopVoltage(Object.fromEntries(Object.entries(f).map(([k, x]) => [k, +x.input.value])));
       oTx.v.textContent = `${fmt(r.atTx, 2)} V`; oMargin.v.textContent = `${fmt(r.margin, 2)} V`;
       oCable.v.textContent = `${fmt(r.cableOhm, 1)} Ω`; oMax.v.textContent = `${fmt(r.maxOhm, 0)} Ω`;
-      verdict.dataset.band = r.ok ? "normal" : "fault-low";
-      verdict.textContent = r.ok
-        ? `OK: ${fmt(r.margin, 2)} V above the transmitter minimum at ${fmt(+f.currentMa.input.value)} mA.`
-        : `Not enough voltage: the transmitter is ${fmt(-r.margin, 2)} V short at ${fmt(+f.currentMa.input.value)} mA. The output may not reach the upper range or alarm current.`;
+      const at = fmt(+f.currentMa.input.value);
+      verdict.dataset.band = r.status === "ok" ? "normal" : r.status === "zero-margin" ? "transition-low" : "failure-low";
+      verdict.dataset.status = r.status;
+      verdict.textContent = r.status === "ok"
+        ? `${fmt(r.margin, 2)} V above the entered transmitter minimum at ${at} mA. Confirm the margin against your design standard and the actual datasheets.`
+        : r.status === "zero-margin"
+          ? `Zero margin at ${at} mA: the transmitter would be exactly at its minimum voltage. This is not a healthy design; supply tolerance, temperature and ageing leave no reserve.`
+          : `Insufficient compliance voltage: the transmitter is ${fmt(-r.margin, 2)} V short at ${at} mA. It cannot drive this current, so the reading may not reach the upper range or the high alarm current.`;
       status.textContent = ""; el.classList.remove("im-invalid");
     } catch (e) { status.textContent = e.message; el.classList.add("im-invalid"); verdict.textContent = ""; }
   }

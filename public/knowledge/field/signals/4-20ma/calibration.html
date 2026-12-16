@@ -9,7 +9,7 @@
         content="Step-by-step 4–20 mA calibration procedure for field instrumentation technicians. Loop check, zero, span, verification, tolerance calculation and field mistakes explained." />
 
   <link rel="stylesheet" href="/assets/css/style.css?v=2026-01-22" />
-  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16" />
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16b" />
   <link rel="canonical" href="https://www.instmates.com/knowledge/field/signals/4-20ma/calibration/" />
 </head>
 
@@ -74,9 +74,12 @@
 <section class="panel">
   <h3>Step 1 – Isolate the Instrument</h3>
   <ul>
-    <li>Inform control room and take necessary permits</li>
-    <li>Isolate process (valves, manifolds)</li>
-    <li>Put loop in manual or bypass mode</li>
+    <li>Inform the control room and take the necessary permits</li>
+    <li>Agree with operations how the reading's control, interlock and alarm functions will be handled while the loop is out of service</li>
+    <li>For a safety instrumented system (SIS) loop, follow your site's SIS bypass and authorization procedure; do not bypass or force it informally</li>
+    <li>In a hazardous area, use only approved test equipment and methods (intrinsically safe equipment on intrinsically safe loops)</li>
+    <li>Isolate and vent the process connection safely (valves, manifolds)</li>
+    <li>Record every bypass, force or override you apply</li>
   </ul>
 </section>
 
@@ -113,6 +116,16 @@
     <li>Apply 25%, 50%, 75% input</li>
     <li>Confirm linear response</li>
     <li>Document as-found / as-left values</li>
+  </ul>
+</section>
+
+<section class="panel">
+  <h3>Step 6 – Return to Service</h3>
+  <ul>
+    <li>Return the transmitter output to normal (measurement) mode</li>
+    <li>Restore the process connection slowly and check for leaks</li>
+    <li>Remove every bypass, force and override recorded in Step 1, and confirm the reading in the PLC/DCS with operations</li>
+    <li>Close the permit</li>
   </ul>
 </section>
 

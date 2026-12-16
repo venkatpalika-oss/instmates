@@ -13,21 +13,24 @@
    No network reads beyond these static modules; no Firebase.
 ========================================================= */
 
-import { loadItem } from "./data/index.js";
+import { loadItem } from "./data/index.js?v=2026-12-16b";
+
+/** Cache-busting version for lazily loaded modules (hosting caches JS for 1 hour). */
+export const ASSET_VERSION = "2026-12-16b";
 
 export const COMPONENTS = Object.freeze({
-  "fault-finder": () => import("./components/fault-finder.js"),
-  "hotspots": () => import("./components/hotspots.js"),
-  "calculator": () => import("./components/calculator.js"),
-  "case-challenge": () => import("./components/case-challenge.js"),
-  "assessment": () => import("./components/assessment.js"),
-  "next-step": () => import("./components/next-step.js"),
-  "media": () => import("./components/media.js"),
-  "search": () => import("./components/search.js"),
-  "sim-launch": () => import("./components/sim-launch.js")
+  "fault-finder": () => import(`./components/fault-finder.js?v=${ASSET_VERSION}`),
+  "hotspots": () => import(`./components/hotspots.js?v=${ASSET_VERSION}`),
+  "calculator": () => import(`./components/calculator.js?v=${ASSET_VERSION}`),
+  "case-challenge": () => import(`./components/case-challenge.js?v=${ASSET_VERSION}`),
+  "assessment": () => import(`./components/assessment.js?v=${ASSET_VERSION}`),
+  "next-step": () => import(`./components/next-step.js?v=${ASSET_VERSION}`),
+  "media": () => import(`./components/media.js?v=${ASSET_VERSION}`),
+  "search": () => import(`./components/search.js?v=${ASSET_VERSION}`),
+  "sim-launch": () => import(`./components/sim-launch.js?v=${ASSET_VERSION}`)
 });
 
-const CSS_HREF = "/assets/css/interactive.css?v=2026-12-16";
+const CSS_HREF = `/assets/css/interactive.css?v=${ASSET_VERSION}`;
 
 function ensureStyles() {
   if (document.querySelector('link[data-im-css]')) return;
