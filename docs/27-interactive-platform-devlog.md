@@ -66,7 +66,7 @@ Also corrected while reviewing: hub "current is immune to cable resistance" (now
 
 Reachability: Loop Resistance is now linked from the Knowledge Hub card and the 4–20 mA hub topic list, and is in the sitemap and search index. `/search/` is `noindex`, so it is intentionally not in the sitemap; it is reachable from the header and the Knowledge Hub search box.
 
-Cache: hosting caches JS and CSS for 1 hour, so component, data and stylesheet URLs now carry `?v=2026-12-16b`.
+Cache: see § Release readiness (versions are now `?v=2026-12-16c`).
 
 Changed files: `assets/css/interactive.css`, `assets/js/includes.js`, `assets/js/interactive/{mount.js, data/index.js, data/signals-4-20ma.js, components/assessment.js, components/calculator.js, components/fault-finder.js}`, `assets/search-index.json`, `search/index.html` (stylesheet version), `knowledge/index.html`, and under `knowledge/field/signals/4-20ma/`: `index`, `420ma-basics`, `live-zero`, `diagnostics`, `troubleshooting`, `scaling-calculation`, `loop-resistance`, `loop-wiring`, `wiring-types`, `calibration`, `case-study` (all `.html`); `site-tests/interactive.test.mjs`, `site-tests/interactive-browser.mjs`.
 
@@ -113,6 +113,51 @@ node site-tests/interactive-browser.mjs   # needs playwright and @axe-core/playw
 - [ ] Quizzes: reworded NE 43 and 0 mA questions; answers appear in different positions
 - [ ] Safety wording acceptable for site use (hazardous area, SIS, forcing, overrides, no process changes for testing)
 
+## Release readiness (owner request after `25a20cf`)
+
+Release candidate: **`74c4b67`** on `feature/interactive-platform-p1` (this log is updated in the commit after it).
+Preview: https://instmates--pr67-feature-interactive-gdw7fika.web.app (rebuilt on every push; 7-day expiry).
+
+**1. "Older content through external retrieval."** Not reproducible on the preview. Requested with `cache: no-store`, `/knowledge/field/signals/4-20ma/troubleshooting/` returned the corrected page (`Last-Modified` 16 Dec 2026 05:04:53 GMT, the `25a20cf` deploy), and an independent web fetch returned the corrected Problem 1/3/4 lists, the "Work safely" section and no "80%" claim. Probable causes of the older copy: (a) the retrieval tool's own cache from before the 05:04 UTC deploy; (b) the page's `<link rel="canonical">` and `og:url` point to `https://www.instmates.com/…`, which is still the old production page, and some tools resolve to the canonical URL. (b) is correct for production and was not changed. `troubleshooting.html` and `/troubleshooting` 301-redirect to `/troubleshooting/` (cleanUrls + trailingSlash).
+
+**2. Deployed from the latest commit.** SHA-256 of the files served by the preview matched the committed `25a20cf` files byte for byte: `troubleshooting`, `live-zero`, `diagnostics`, `loop-resistance` and the 4–20 mA hub HTML; `includes.js`, `mount.js`, `signals-4-20ma.js`, `fault-finder.js`, `calculator.js`, `assessment.js`, `interactive.css`.
+
+**3. Caching.**
+
+| Layer | Behaviour | Effect on corrected content |
+|---|---|---|
+| Hosting, HTML (`**`) | `max-age=0, must-revalidate` | Always revalidated: new HTML on next load |
+| Hosting, JS/CSS/JSON | `max-age=3600` | A browser may reuse a cached file for up to 1 hour **unless its URL changes** |
+| `service-worker.js` | `no-cache, no-store` | New worker picked up immediately |
+| Service worker `instmates-v4` | Network-first for pages, JS, CSS and JSON (cache only as offline fallback); cache-first only for images and fonts | Does not pin old scripts; network-first still goes through the browser's HTTP cache, hence the versioned URLs |
+
+Gap found: `includes.js` (modified in this PR) was referenced as `?v=2026-01-22`, `2026-02-20` and others, the same URLs production uses today, so a returning visitor could run the old `includes.js` for up to an hour after release and get the old loader. The same applied to `home.js`, `profiles.js`, `related.js`, `content-map.js` and `loop-page.js`. Fix: one release version **`2026-12-16c`** on every reference to a script or stylesheet changed by this PR (`includes.js` on all 113 pages, the hub generator `scripts/build-hub.mjs`, `mount.js`, all 9 lazily loaded components, the data module, `interactive.css`, `home.js`, `profiles.js`, `related.js`, both `content-map.js` imports and `loop-page.js`). HTML is revalidated on every load, so it always points at the new URLs and no hard refresh is needed. A new static test fails if any of these references is unversioned or out of step, or if the Hosting headers or service-worker strategy change. No change to `firebase.json` headers or the service worker was needed.
+
+**4. Simulator counts.** The three browser suites now take the expected count from the catalog registry (`assets/js/simulations/catalog.js`, `SIMULATIONS`) and check that a card exists for every registered simulation, plus at least 3. The static suite keeps its explicit snapshot (`SIMULATIONS.length === 4`) so an accidental removal is still caught.
+
+**6. Rules, authentication and data unchanged.** Against `main`: `firestore.rules`, `firestore.legacy-compat.rules`, `storage.rules`, `firestore.indexes.json`, `cors.json`, `.firebaserc` and `firestore-tests/` are identical. `firebase.json` differs only by two Hosting redirects (`/community.html`, `/knowledge/analyzers/laboratory/:path*`). `firebase.js`, `auth.js`, `auth-guard.js` and `header-auth.js` are unchanged, and the modified existing scripts (`home.js`, `profiles.js`, `includes.js`, `content-map.js`, `loop-page.js`) contain no added or removed Firestore or Auth calls. Authentication settings live in the Firebase console and were not touched. The new interactive components make no Firebase calls.
+
+**7. Firebase emulator tests: blocked.** Java 21 and `firebase-tools` 14 installed; `firestore-tests` dependencies installed (`npm ci`). `firebase setup:emulators:firestore` failed: *download failed, status 403: request blocked: no rule or allowlist entry allows host "storage.googleapis.com"* (this environment's network allowlist; the emulator JARs are only served from that host). To run them elsewhere: `firebase emulators:exec --only firestore,storage --project demo-instmates-web "npm --prefix firestore-tests test"` (demo project id; cannot reach production). Since no rules or data code changed, this is not expected to change the result on `main`.
+
+### Final test results (`74c4b67`)
+
+| Suite | Result |
+|---|---|
+| `site-tests` static (`node --test`) | **201 / 201 pass** (adds the asset-versioning test) |
+| `build-search-index.mjs --check` | up to date |
+| `interactive-browser.mjs` | **PASS** (11 pages desktop + mobile, axe clean, 34 fault-finder paths on desktop and mobile, calculators, quiz shuffle, 0 console errors) |
+| `homepage-browser.mjs` | **PASS** |
+| `simulations-browser.mjs` | **PASS** (registry-derived count) |
+| `pressure-calibration-browser.mjs` | **PASS** (registry-derived count) |
+| `desalter-browser.mjs` | **PASS** (registry-derived count) |
+| `firestore-tests` (emulator) | **Not run**: blocked as above |
+
+### Next development backlog (not in this PR)
+
+- `knowledge/field/pressure/zero-shift-after-shutdown.html`: unsupported statistic "over 80% of cases are impulse line related". Remove it or cite a reliable source, in the pressure-module review.
+- Run `firestore-tests` in an environment with emulator access (or add a CI job) before the Phase 5–6 data-model work.
+- Simulator receiver-quality thresholds (BAD below 3.8 / above 20.5 mA) versus the NE 43 transition bands on the pages: align or explain in the simulator notes.
+
 ## Known limitations
 
 - Header and footer are still injected by JavaScript, so they appear after a short delay on slow connections. Inlining them at build time would remove the flash but changes the "locked" include architecture: proposed, not done.
@@ -120,7 +165,9 @@ node site-tests/interactive-browser.mjs   # needs playwright and @axe-core/playw
 - The media component is built and unit-tested but not placed on a pilot page: no 4–20 mA video ID exists yet, and none was invented.
 - Assessment scores and fault-finder progress are not saved (Phase 5).
 - The logged-in experience was not exercised in the browser suites (they run signed-out with stubbed Firebase).
-- Outside the pilot, `knowledge/field/pressure/zero-shift-after-shutdown.html` still says "over 80% of cases are impulse line related". Not changed: pressure modules are out of scope for this PR.
+- Outside the pilot, `knowledge/field/pressure/zero-shift-after-shutdown.html` still says "over 80% of cases are impulse line related". Not changed: pressure modules are out of scope; on the backlog above.
+- Firebase emulator tests not run here (blocked download); rules and data code unchanged.
+- Hosting caches JS/CSS for 1 hour: any future change to a script must also change its `?v=` (the asset-versioning test enforces this for the files changed in this PR).
 - The simulator model is unchanged: it marks receiver quality BAD below 3.8 mA and above 20.5 mA, a simulator convention that is stricter than the NE 43 transition bands described on the pages.
 - The hotspot diagram draws one arrangement (2-wire transmitter, external supply, passive input). The active-card variant is described in the caption and the active/passive section, not drawn.
 - The preview channel uses the live Firebase project (same Firestore, Auth and rules as production). Do not post test content there.
