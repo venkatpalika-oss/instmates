@@ -3,6 +3,16 @@
 // File: /assets/js/includes.js
 // =========================================================
 
+// Phase 1 (interactive platform): both include requests start as soon as this
+// script runs instead of one after the other after DOMContentLoaded, so the
+// header appears sooner. Insertion order is unchanged: header, then footer.
+const includeRequests = {
+  siteHeader: fetch("/includes/header.html", { cache: "no-store" }),
+  siteFooter: fetch("/includes/footer.html", { cache: "no-store" })
+};
+// A failed request is reported once, in loadInto, not as an unhandled rejection.
+Object.values(includeRequests).forEach((p) => p.catch(() => {}));
+
 document.addEventListener("DOMContentLoaded", async () => {
 
   async function loadInto(id, url) {
@@ -10,11 +20,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!el) return;
 
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await includeRequests[id];
       if (!res.ok) throw new Error(`${url} → ${res.status}`);
       el.innerHTML = await res.text();
     } catch (e) {
-      console.error("Include failed:", e.message);
+      console.error("Include failed:", e.message || url);
     }
   }
 

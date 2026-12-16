@@ -27,7 +27,7 @@ async function loadProfiles() {
 
   if (!grid) return;
 
-  grid.innerHTML = `<p class="muted">Loading profiles…</p>`;
+  grid.innerHTML = `<span class="sr-only">Loading profiles…</span><div class="card im-skel" aria-hidden="true"><span></span><span></span><span></span></div><div class="card im-skel" aria-hidden="true"><span></span><span></span><span></span></div><div class="card im-skel" aria-hidden="true"><span></span><span></span><span></span></div>`;
 
   try {
     // Rules only allow listing profiles whose profileStatus.isPublic == true,

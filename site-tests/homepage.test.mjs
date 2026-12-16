@@ -238,8 +238,10 @@ test("home: community reads are the existing safe public reads only (no writes, 
   assert.ok(HOME_JS.includes('fs.where("profileStatus.isPublic", "==", true)'), "profiles query must carry the public filter");
   assert.doesNotMatch(HOME_JS, /orderBy\("profile|fs\.orderBy\([^)]*\)\s*,\s*fs\.where|where\([^)]*\)[\s\S]{0,80}orderBy\(/, "no composite profile queries");
   assert.doesNotMatch(HOME_JS, /addDoc|setDoc|updateDoc|deleteDoc|writeBatch|runTransaction|onSnapshot/, "read-only, one-shot reads");
-  assert.ok(HOME_JS.includes("fs.limit(HOME_LIMITS.discussions)") && HOME_JS.includes("fs.limit(HOME_LIMITS.people)"));
-  assert.ok(HOME_LIMITS.discussions <= 5 && HOME_LIMITS.people <= 8, "rails stay small");
+  // Interactive platform Phase 1: the discussions query scans a small bounded
+  // window so empty/very short posts can be skipped (homeDiscussions).
+  assert.ok(HOME_JS.includes("fs.limit(HOME_LIMITS.discussionScan)") && HOME_JS.includes("fs.limit(HOME_LIMITS.people)"));
+  assert.ok(HOME_LIMITS.discussions <= 5 && HOME_LIMITS.discussionScan <= 12 && HOME_LIMITS.people <= 8, "rails and reads stay small");
   assert.ok(HOME_JS.includes("No discussions yet") && HOME_JS.includes("No public profiles yet"), "honest zero states");
   assert.ok(HOME_JS.includes("could not be loaded right now"), "honest failure state");
 });
@@ -569,4 +571,18 @@ test("field discovery excludes withdrawn cases and retains the reported Error 60
     assert.ok(resolveUrl(retained), retained);
     assert.ok(RESOURCES.some(({ path }) => path === retained), retained);
   }
+});
+
+// ------------------------------------------------- interactive platform phase 1
+test("home: discussion rail skips empty/short posts and sentence-cases all-capitals text (display only)", async () => {
+  const { homeDiscussions, sentenceCase, HOME_MIN_TEXT } = await import("../public/assets/js/home.js");
+  const items = homeDiscussions([
+    { id: "a", text: "" }, { id: "b", text: "Hi" }, { id: "c", text: "Steps to perform safely" },
+    { id: "d", text: "THE FIELD INSTRUMENT SHOWS 60% BUT THE DCS SHOWS 54%. WHICH ONE IS WRONG?" },
+    { id: "e", text: "Why does a DP flow loop read high at low flow?" }, { id: "f", text: "One more readable question here" }
+  ]);
+  assert.deepEqual(items.map((i) => i.id), ["c", "d", "e"]);
+  assert.equal(items[1].text, "The field instrument shows 60% but the DCS shows 54%. Which one is wrong?");
+  assert.equal(sentenceCase("Mixed Case Stays As Written"), "Mixed Case Stays As Written");
+  assert.ok(HOME_MIN_TEXT >= 10);
 });

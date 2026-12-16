@@ -27,7 +27,7 @@
 
   <!-- ================= PAGE INTRO ================= -->
   <section class="panel">
-    <h2>Technician Profiles</h2>
+    <h1>Technician Profiles</h1>
     <p class="muted">
       Discover instrument & analyzer professionals from across industries.
     </p>
@@ -51,8 +51,9 @@
 
   <!-- ================= PROFILES GRID ================= -->
   <section id="profilesGrid" class="grid grid-3" style="margin-top:20px;">
-    <p class="muted">Loading profiles…</p>
+    <span class="sr-only">Loading profiles…</span><div class="card im-skel" aria-hidden="true"><span></span><span></span><span></span></div><div class="card im-skel" aria-hidden="true"><span></span><span></span><span></span></div><div class="card im-skel" aria-hidden="true"><span></span><span></span><span></span></div>
   </section>
+  <style>.im-skel{min-height:120px;display:grid;gap:10px;align-content:start}.im-skel span{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#e6ecf3 25%,#f3f6fa 50%,#e6ecf3 75%);background-size:200% 100%;animation:imSk 1.2s linear infinite}.im-skel span:first-child{width:40%;height:16px}.im-skel span:last-child{width:70%}@keyframes imSk{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.im-skel span{animation:none}}</style>
 
 </main>
 

@@ -22,7 +22,7 @@ import { TERMS, COVERAGE, HUB_MIN_RESOURCES, termBySlug } from "./taxonomy.js";
 import { RESOURCES, resourcesFor, resourcesUnder } from "./content-map.js";
 import { idParam } from "./safe-html.js";
 
-export const HOME_LIMITS = Object.freeze({ cases: 3, discussions: 3, people: 6, excerpt: 160 });
+export const HOME_LIMITS = Object.freeze({ cases: 3, discussions: 3, discussionScan: 12, people: 6, excerpt: 160 });
 
 /** Post types accepted by firestore.rules; anything else renders as a question. */
 export const POST_TYPE_LABELS = Object.freeze({
@@ -118,6 +118,25 @@ export function discussionModel(docs) {
     const createdAt = data.createdAt && typeof data.createdAt.toDate === "function" ? data.createdAt.toDate() : null;
     return { id: d.id, type, label: POST_TYPE_LABELS[type], text: excerpt(data.content), createdAt, reactions: total };
   });
+}
+
+/** Homepage quality filter (Phase 1): the first impression of the community
+ * shows only posts with readable text. Empty or very short posts are skipped
+ * and an all-capitals excerpt is shown in sentence case. Display only: the
+ * stored post is never changed. */
+export const HOME_MIN_TEXT = 12;
+export function sentenceCase(text) {
+  const letters = text.replace(/[^A-Za-z]/g, "");
+  if (letters.length < 12 || letters.replace(/[^A-Z]/g, "").length / letters.length < 0.8) return text;
+  const lower = text.toLowerCase();
+  return lower.replace(/(^\s*|[.!?]\s+)([a-z])/g, (m, p, c) => p + c.toUpperCase())
+    .replace(/\b(dcs|plc|ma|gc|ftir|hart|pv|lrv|urv|namur)\b/g, (w) => w === "ma" ? "mA" : w.toUpperCase());
+}
+export function homeDiscussions(items, max = HOME_LIMITS.discussions) {
+  return items
+    .filter((item) => typeof item.text === "string" && item.text.trim().length >= HOME_MIN_TEXT)
+    .map((item) => ({ ...item, text: sentenceCase(item.text.trim()) }))
+    .slice(0, max);
 }
 
 /** profiles (public only) → the same public fields the directory shows. */
@@ -264,9 +283,9 @@ async function loadDiscussions(db, fs) {
     const snap = await fs.getDocs(fs.query(
       fs.collection(db, "posts"),
       fs.orderBy("createdAt", "desc"),
-      fs.limit(HOME_LIMITS.discussions)
+      fs.limit(HOME_LIMITS.discussionScan)
     ));
-    renderDiscussions(discussionModel(snap.docs.map((d) => ({ id: d.id, data: d.data() }))));
+    renderDiscussions(homeDiscussions(discussionModel(snap.docs.map((d) => ({ id: d.id, data: d.data() })))));
   } catch (err) {
     console.warn("Home: discussions unavailable", err && err.code);
     renderFailure("discussions", "Discussions could not be loaded right now. Open the feed to read them.");

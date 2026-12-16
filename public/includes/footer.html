@@ -32,6 +32,14 @@
 
   </div>
 
+  <!-- Phase 1: legal links wrap as a group instead of leaving a dangling
+       separator at narrow widths. Scoped here because style.css is locked;
+       <style> applies when the include is injected with innerHTML. -->
+  <style>
+    .siteFooter .footer-legal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;white-space:normal}
+    .siteFooter .footer-legal .sep{display:none}
+  </style>
+
   <!-- COPYRIGHT ROW -->
   <div class="footer-bottom">
     © <span id="footerYear"></span> InstMates. All rights reserved.
