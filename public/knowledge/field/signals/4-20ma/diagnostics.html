@@ -9,6 +9,7 @@
         content="4–20 mA diagnostics for instrument technicians. Learn fault currents, NAMUR NE43 limits, under-range, over-range, and practical field diagnosis." />
 
   <link rel="stylesheet" href="/assets/css/style.css?v=2026-01-22" />
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16c" />
   <link rel="canonical" href="https://www.instmates.com/knowledge/field/signals/4-20ma/diagnostics/" />
 </head>
 
@@ -40,24 +41,40 @@
 <section class="panel">
   <h2>Diagnostic Current Zones</h2>
 
-  <svg viewBox="0 0 900 120" width="100%" style="max-width:900px;">
-    <!-- Underrange -->
-    <rect x="0" y="40" width="200" height="40" fill="#f8d7da"/>
-    <text x="100" y="65" text-anchor="middle" font-size="14">&lt; 3.6 mA (Fault)</text>
-
-    <!-- Normal Range -->
-    <rect x="200" y="40" width="500" height="40" fill="#d4edda"/>
-    <text x="450" y="65" text-anchor="middle" font-size="14">4 – 20 mA (Normal Operation)</text>
-
-    <!-- Overrange -->
-    <rect x="700" y="40" width="200" height="40" fill="#fff3cd"/>
-    <text x="800" y="65" text-anchor="middle" font-size="14">&gt; 21 mA (Fault)</text>
-
-    <text x="450" y="20" text-anchor="middle" font-size="16">4–20 mA Diagnostic Spectrum</text>
+  <svg viewBox="0 0 900 150" width="100%" style="max-width:900px;" role="img" aria-labelledby="ne43-svg-title">
+    <title id="ne43-svg-title">NAMUR NE 43 default signal regions from 0 mA to above 21 mA</title>
+    <text x="450" y="18" text-anchor="middle" font-size="16">Signal regions (NAMUR NE 43 defaults)</text>
+    <rect x="0" y="36" width="70" height="44" fill="#e2e3e5"/>
+    <text x="35" y="56" text-anchor="middle" font-size="11">0 mA</text>
+    <text x="35" y="71" text-anchor="middle" font-size="10">no current</text>
+    <rect x="70" y="36" width="120" height="44" fill="#f8d7da"/>
+    <text x="130" y="56" text-anchor="middle" font-size="11">&gt;0 – ≤3.6</text>
+    <text x="130" y="71" text-anchor="middle" font-size="10">failure signal (low)</text>
+    <rect x="190" y="36" width="70" height="44" fill="#fbe9d0"/>
+    <text x="225" y="56" text-anchor="middle" font-size="11">3.6–3.8</text>
+    <text x="225" y="71" text-anchor="middle" font-size="10">transition</text>
+    <rect x="260" y="36" width="70" height="44" fill="#e6f1e9"/>
+    <text x="295" y="56" text-anchor="middle" font-size="11">3.8–4.0</text>
+    <text x="295" y="71" text-anchor="middle" font-size="10">underrange</text>
+    <rect x="330" y="36" width="260" height="44" fill="#d4edda"/>
+    <text x="460" y="56" text-anchor="middle" font-size="12">4.0 – 20.0 mA</text>
+    <text x="460" y="71" text-anchor="middle" font-size="10">normal measurement (0–100%)</text>
+    <rect x="590" y="36" width="80" height="44" fill="#e6f1e9"/>
+    <text x="630" y="56" text-anchor="middle" font-size="11">20.0–20.5</text>
+    <text x="630" y="71" text-anchor="middle" font-size="10">overrange</text>
+    <rect x="670" y="36" width="80" height="44" fill="#fbe9d0"/>
+    <text x="710" y="56" text-anchor="middle" font-size="11">20.5–21.0</text>
+    <text x="710" y="71" text-anchor="middle" font-size="10">transition</text>
+    <rect x="750" y="36" width="150" height="44" fill="#f8d7da"/>
+    <text x="825" y="56" text-anchor="middle" font-size="11">≥21.0 mA</text>
+    <text x="825" y="71" text-anchor="middle" font-size="10">failure signal (high)</text>
+    <text x="460" y="104" text-anchor="middle" font-size="12">3.8–20.5 mA carries measurement information · ≤3.6 and ≥21 mA are reserved for failure signals</text>
+    <text x="460" y="124" text-anchor="middle" font-size="12">A current in a failure region is a symptom to investigate, not proof of a transmitter failure</text>
   </svg>
 
   <p class="muted">
-    Any value outside the normal green zone indicates a diagnostic condition.
+    Values outside 4–20 mA are not all faults: 3.8–4.0 and 20.0–20.5 mA are still measurement
+    (underrange and overrange). Failure-signal and transition regions call for investigation.
   </p>
 </section>
 
@@ -67,15 +84,16 @@
 
   <p>
     In a healthy loop, current varies between <strong>4 mA and 20 mA</strong>
-    based on the process value. Currents outside this band are intentionally
-    used by transmitters to indicate abnormal conditions.
+    based on the process value, with a little underrange and overrange either side. Transmitters
+    can deliberately drive the current into the failure-signal regions to report a detected fault,
+    but wiring, supply and barrier problems can produce similar currents.
   </p>
 
   <ul>
     <li>Current <strong>represents information</strong></li>
-    <li>0 mA = loop failure</li>
-    <li>&lt; 3.6 mA = under-range or sensor fault</li>
-    <li>&gt; 21 mA = over-range or electronics fault</li>
+    <li>0 mA = no current flowing (several possible causes, below)</li>
+    <li>≤ 3.6 mA or ≥ 21 mA = failure-signal region: read the device diagnostics before concluding</li>
+    <li>3.6–3.8 and 20.5–21 mA = transition regions: investigate</li>
   </ul>
 </section>
 
@@ -84,40 +102,30 @@
   <h2>NAMUR NE43 Diagnostic Levels</h2>
 
   <p>
-    NAMUR NE43 standardizes how transmitters signal faults to control systems.
+    NAMUR NE 43 recommends signal levels so that measurement and failure information can be told apart.
   </p>
 
   <table class="table">
     <thead>
-      <tr>
-        <th>Current Range</th>
-        <th>Indication</th>
-        <th>Typical Cause</th>
-      </tr>
+      <tr><th>Loop current (NE 43 defaults)</th><th>Region</th><th>What it can mean</th></tr>
     </thead>
     <tbody>
-      <tr>
-        <td>&lt; 3.6 mA</td>
-        <td>Underrange / Low Fault</td>
-        <td>Sensor failure, broken cable</td>
-      </tr>
-      <tr>
-        <td>4.0 mA</td>
-        <td>Lower Range Value (LRV)</td>
-        <td>Valid low measurement</td>
-      </tr>
-      <tr>
-        <td>20.0 mA</td>
-        <td>Upper Range Value (URV)</td>
-        <td>Valid high measurement</td>
-      </tr>
-      <tr>
-        <td>&gt; 21.0 mA</td>
-        <td>Overrange / High Fault</td>
-        <td>Electronics error, configuration issue</td>
-      </tr>
+      <tr><td>0 mA</td><td>No current (outside NE 43)</td><td>No current is flowing: open circuit, loop supply failure, incorrect polarity, failed transmitter, or a barrier or isolator fault.</td></tr>
+      <tr><td>&gt; 0 to ≤ 3.6 mA</td><td>Failure-signal region (low)</td><td>A device configured for fail-low may be signalling a detected fault. Low supply voltage, leakage or a wiring fault can also put the current here. Read the device diagnostics before concluding.</td></tr>
+      <tr><td>3.6 to 3.8 mA</td><td>Transition region</td><td>Neither a valid measurement nor a defined failure signal. Investigate.</td></tr>
+      <tr><td>3.8 to 4.0 mA</td><td>Underrange (measurement)</td><td>Process below the lower range value. Still measurement information.</td></tr>
+      <tr><td>4.0 to 20.0 mA</td><td>Normal measurement</td><td>0 to 100% of the configured range.</td></tr>
+      <tr><td>20.0 to 20.5 mA</td><td>Overrange (measurement)</td><td>Process above the upper range value. Still measurement information.</td></tr>
+      <tr><td>20.5 to 21.0 mA</td><td>Transition region</td><td>Neither a valid measurement nor a defined failure signal. Investigate.</td></tr>
+      <tr><td>≥ 21.0 mA</td><td>Failure-signal region (high)</td><td>A device configured for fail-high may be signalling a detected fault. A short that bypasses the transmitter can also drive the current here. Read the device diagnostics before concluding.</td></tr>
     </tbody>
   </table>
+  <p class="muted">
+    Alarm direction and levels are configurable in most transmitters, and the PLC/DCS applies its own
+    thresholds. Check the transmitter datasheet and configuration and the input channel settings.
+    A current in a failure-signal region shows that something needs investigating; it does not by itself
+    prove an internal transmitter failure.
+  </p>
 </section>
 
 <!-- ================= DCS INTERPRETATION ================= -->
@@ -125,13 +133,12 @@
   <h2>How DCS Interprets Fault Currents</h2>
 
   <ul>
-    <li>DCS usually alarms below 3.8 mA</li>
-    <li>DCS usually alarms above 20.5–21 mA</li>
-    <li>Fault type depends on transmitter configuration (fail-low or fail-high)</li>
+    <li>The PLC/DCS applies its own thresholds; many systems flag values below about 3.6–3.8 mA or above about 20.5–21 mA as bad quality</li>
+    <li>The transmitter's fail direction (low or high) and level depend on its configuration</li>
   </ul>
 
   <p class="muted">
-    Always check transmitter configuration before diagnosing electronics failure.
+    Check the transmitter configuration and diagnostics before diagnosing an electronics failure.
   </p>
 </section>
 
@@ -141,30 +148,37 @@
 
   <h3>0 mA</h3>
   <ul>
-    <li>Loop open</li>
-    <li>No power supply</li>
-    <li>Incorrect wiring</li>
+    <li>Open circuit (cable, terminal or fuse)</li>
+    <li>Loop supply failure</li>
+    <li>Incorrect polarity</li>
+    <li>Failed transmitter</li>
+    <li>Barrier or isolator fault</li>
   </ul>
 
   <h3>Stuck at 4 mA</h3>
   <ul>
-    <li>Process at LRV</li>
-    <li>Sensor blocked or isolated</li>
-    <li>Impulse line plugged</li>
+    <li>Process genuinely at LRV</li>
+    <li>Process isolated from the sensor (closed valve)</li>
+    <li>Output fixed in loop-test or simulation mode</li>
+  </ul>
+  <h3>Frozen reading (anywhere in the range)</h3>
+  <ul>
+    <li>Plugged or frozen impulse line: pressure trapped behind the blockage holds the reading at whatever value it had, which can be anywhere in the range, not only 4 mA</li>
+    <li>Output fixed in loop-test or simulation mode</li>
   </ul>
 
   <h3>Unstable / Fluctuating Signal</h3>
   <ul>
-    <li>Poor grounding or shielding</li>
+    <li>Grounding or shield termination that differs from the approved installation drawings</li>
     <li>Loose terminals</li>
     <li>Electrical noise interference</li>
   </ul>
 
-  <h3>&gt; 21 mA</h3>
+  <h3>≥ 21 mA</h3>
   <ul>
-    <li>Electronics fault</li>
-    <li>Incorrect configuration</li>
-    <li>Sensor failure</li>
+    <li>Transmitter signalling a detected device or sensor fault (fail-high configured)</li>
+    <li>Short between the field wires bypassing the transmitter (current then set by supply, resistance and current limiting)</li>
+    <li>Configuration: alarm levels or direction not as the loop sheet expects</li>
   </ul>
 </section>
 
@@ -214,11 +228,13 @@
   </p>
 </section>
 
+<div data-im="next-step" data-im-data="signals-4-20ma#next-diagnostics"></div>
+
 </main>
 
 <div id="siteFooter"></div>
 
-<script src="/assets/js/includes.js?v=2026-01-22"></script>
+<script src="/assets/js/includes.js?v=2026-12-16c"></script>
 
 </body>
 </html>

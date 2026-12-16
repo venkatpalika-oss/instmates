@@ -85,6 +85,7 @@ export const RESOURCES = Object.freeze([
   r("/knowledge/field/signals/4-20ma/loop-wiring/", "4–20 mA Loop Wiring", "components", { m: ["signals-loops"] }),
   r("/knowledge/field/signals/4-20ma/wiring-types/", "4–20 mA Wiring – 2-Wire vs 3-Wire vs 4-Wire", "components", { m: ["signals-loops"] }),
   r("/knowledge/field/signals/4-20ma/scaling-calculation/", "4–20 mA Scaling & Calculation", "explanation", { m: ["signals-loops"] }),
+  r("/knowledge/field/signals/4-20ma/loop-resistance/", "4–20 mA Loop Resistance & Voltage Budget", "explanation", { m: ["signals-loops"] }),
   r("/knowledge/field/signals/4-20ma/calibration/", "4–20 mA Calibration Procedure", "calibration", { m: ["signals-loops"], a: ["calibration"] }),
   r("/knowledge/field/signals/4-20ma/loop-check-vs-bench-calibration/", "Loop Check vs Bench Calibration", "calibration", { m: ["signals-loops"], a: ["calibration"] }),
   r("/knowledge/field/signals/4-20ma/diagnostics/", "4–20 mA Diagnostics & Faults", "fault", { m: ["signals-loops"], a: ["troubleshooting"] }),

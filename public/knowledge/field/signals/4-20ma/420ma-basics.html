@@ -9,6 +9,7 @@
         content="4–20 mA current loop basics for instrument technicians. Learn live zero concept, loop wiring, scaling, signal faults, and practical field troubleshooting." />
 
   <link rel="stylesheet" href="/assets/css/style.css?v=2026-01-22" />
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16c" />
   <link rel="canonical" href="https://www.instmates.com/knowledge/field/signals/4-20ma/420ma-basics/" />
 </head>
 
@@ -93,7 +94,8 @@
   </svg>
 
   <p class="muted">
-    The loop must remain closed. Any break in the loop causes current to drop to 0 mA.
+    The loop must remain closed. Any break in the series path stops the current (0 mA).
+    0 mA can also come from a lost supply, reversed polarity, a failed transmitter or a barrier fault.
   </p>
 </section>
 
@@ -102,7 +104,7 @@
   <h2>Why Current Instead of Voltage?</h2>
 
   <ul class="checklist">
-    <li>Cable resistance does not affect signal accuracy</li>
+    <li>Cable resistance does not change the current, as long as the transmitter keeps enough terminal (compliance) voltage</li>
     <li>High noise immunity</li>
     <li>Reliable over long distances (hundreds of meters)</li>
     <li>Simple fault detection</li>
@@ -117,7 +119,7 @@
 
   <ul class="checklist">
     <li>4 mA → Valid minimum measurement</li>
-    <li>0 mA → Cable break / power loss / transmitter fault</li>
+    <li>0 mA → No current: open circuit, power loss, reversed polarity, failed transmitter or barrier fault</li>
   </ul>
 
   <p class="muted">
@@ -131,10 +133,12 @@
   <h2>Typical Loop Fault Indications</h2>
 
   <ul class="checklist">
-    <li>0 mA → Open circuit</li>
-    <li>Below 3.8 mA → Underrange or fault</li>
-    <li>Above 20.5 mA → Overrange or fault</li>
-    <li>Constant 20 mA → Signal saturation</li>
+    <li>0 mA → No current flowing (several possible causes)</li>
+    <li>3.8–4.0 mA → Underrange (still measurement)</li>
+    <li>20.0–20.5 mA → Overrange (still measurement)</li>
+    <li>≤3.6 mA or ≥21 mA → NAMUR NE 43 failure-signal region: investigate, starting with the transmitter diagnostics</li>
+    <li>3.6–3.8 or 20.5–21 mA → Transition region: investigate</li>
+    <li>Constant value anywhere in the range → Output fixed in test mode, or a frozen process connection (for example a plugged impulse line)</li>
   </ul>
 </section>
 
@@ -174,11 +178,13 @@
   </div>
 </section>
 
+<div data-im="next-step" data-im-data="signals-4-20ma#next-basics"></div>
+
 </main>
 
 <!-- ================= FOOTER ================= -->
 <div id="siteFooter"></div>
 
-<script src="/assets/js/includes.js?v=2026-01-22"></script>
+<script src="/assets/js/includes.js?v=2026-12-16c"></script>
 </body>
 </html>

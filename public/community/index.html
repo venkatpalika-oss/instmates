@@ -49,11 +49,10 @@
   </section>
 
   <!-- QUESTION FEED -->
-  <section class="feed grid grid-1" id="feedContainer">
-    <div class="card muted">
-      Loading questions…
-    </div>
+  <section class="feed grid grid-1" id="feedContainer" aria-busy="true">
+    <span class="sr-only">Loading questions…</span><div class="card im-skel" aria-hidden="true"><span></span><span></span><span></span></div><div class="card im-skel" aria-hidden="true"><span></span><span></span><span></span></div><div class="card im-skel" aria-hidden="true"><span></span><span></span><span></span></div>
   </section>
+  <style>.im-skel{min-height:120px;display:grid;gap:10px;align-content:start}.im-skel span{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#e6ecf3 25%,#f3f6fa 50%,#e6ecf3 75%);background-size:200% 100%;animation:imSk 1.2s linear infinite}.im-skel span:first-child{width:40%;height:16px}.im-skel span:last-child{width:70%}@keyframes imSk{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.im-skel span{animation:none}}</style>
 
 </main>
 
@@ -62,7 +61,7 @@
 
 <!-- ================= SCRIPTS ================= -->
 
-<script src="/assets/js/includes.js?v=2026-02-20" defer></script>
+<script src="/assets/js/includes.js?v=2026-12-16c" defer></script>
 <script src="/assets/js/mobile-header.js" defer></script>
 
 <script>

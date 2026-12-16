@@ -9,6 +9,7 @@
         content="Complete 4–20 mA troubleshooting master guide for instrument technicians. Diagnose no signal, fixed 4 mA, fixed 20 mA, unstable loops, grounding issues and wiring faults using practical field logic." />
 
   <link rel="stylesheet" href="/assets/css/style.css?v=2026-01-22" />
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16c" />
   <link rel="canonical" href="https://www.instmates.com/knowledge/field/signals/4-20ma/troubleshooting/" />
 </head>
 
@@ -32,7 +33,29 @@
     4–20 mA loop problems using field logic — not guesswork.
     Always measure current first before changing configuration.
   </p>
+  <aside class="im-quick" aria-labelledby="quick-title">
+    <h2 id="quick-title">Quick answer</h2>
+    <p><strong>Measure the loop current first.</strong> 0 mA means no current is flowing: an open circuit, lost supply, reversed polarity, a failed transmitter or a barrier or isolator fault are all possible. A steady 4 mA may be a valid 0% reading, but it can also be a frozen process connection or a fixed output. Currents in the NAMUR NE 43 failure-signal regions (3.6 mA or less, 21 mA or more by default) call for the transmitter diagnostics, but they do not prove an internal transmitter failure. Correct current with a wrong DCS value points to scaling or configuration.</p>
+  </aside>
 </section>
+
+<section class="panel">
+  <h2>Work safely</h2>
+  <ul class="checklist">
+    <li>Work under your site permit, isolation and hazardous-area procedures. In a hazardous area use only approved test equipment, and only intrinsically safe methods on intrinsically safe loops.</li>
+    <li>Before you open, short, force or simulate any loop, agree it with operations: the reading may be used for control, interlocks or alarms.</li>
+    <li>Safety instrumented system (SIS) loops need your site's SIS bypass and authorization procedure before any testing, forcing or disconnection.</li>
+    <li>Record every output force, simulation and maintenance override, and remove it before you hand the loop back.</li>
+    <li>Do not change an operating process only to test an instrument. Use a test input, the transmitter's loop test or a planned opportunity under your procedure.</li>
+    <li>Never measure resistance or continuity on an energized loop.</li>
+  </ul>
+</section>
+
+<div data-im="fault-finder" data-im-data="signals-4-20ma#tree-troubleshoot"></div>
+
+<details class="im-reference">
+<summary>Full reference: golden rule and all five problem checklists</summary>
+
 
 <section class="panel">
   <h2>Golden Rule Before Troubleshooting</h2>
@@ -42,46 +65,54 @@
     <li>Confirm transmitter type (2-wire / 3-wire / 4-wire)</li>
     <li>Verify loop power supply voltage</li>
   </ul>
-  <p class="muted">
-    80% of loop issues are wiring, grounding, or power related.
-  </p>
 </section>
 
 <section class="panel">
   <h2>Problem 1 – No Signal (0 mA)</h2>
+  <p class="muted">0 mA only shows that no current flows. Possible causes include:</p>
   <ul class="checklist">
-    <li>Open loop (broken cable)</li>
+    <li>Open circuit: broken cable, open disconnect terminal or loose terminal</li>
     <li>Blown fuse</li>
-    <li>Power supply failure</li>
-    <li>Loose terminal connection</li>
+    <li>Loop supply failure (external supply or loop-powered input channel)</li>
+    <li>Incorrect polarity after maintenance</li>
+    <li>Failed transmitter</li>
+    <li>Barrier or isolator fault</li>
   </ul>
 </section>
 
 <section class="panel">
   <h2>Problem 2 – Fixed at 4 mA</h2>
   <ul class="checklist">
-    <li>Process variable at minimum</li>
-    <li>Sensor disconnected internally</li>
-    <li>Transmitter underrange fault</li>
-    <li>Configuration scaling mismatch</li>
+    <li>Process variable genuinely at or below the lower range value</li>
+    <li>Output fixed in loop-test or simulation mode</li>
+    <li>Process not reaching the sensor: closed isolation valve, or a plugged impulse line that has trapped pressure near the lower range value (a plugged line can freeze the reading anywhere in the range, not only at 4 mA)</li>
+    <li>Wrong range configured in the transmitter</li>
+    <li>If only the DCS shows 0% while the field current is higher: DCS scaling or channel mapping</li>
   </ul>
 </section>
 
 <section class="panel">
   <h2>Problem 3 – Fixed at 20 mA</h2>
   <ul class="checklist">
-    <li>Process at maximum range</li>
-    <li>Overrange condition</li>
-    <li>Short circuit in wiring</li>
-    <li>Incorrect scaling in DCS</li>
+    <li>Process genuinely at or above the upper range value (the output may saturate slightly above 20 mA)</li>
+    <li>Output fixed in loop-test or simulation mode</li>
+    <li>Wrong range configured, or a process-connection problem (for example the low side of a DP transmitter)</li>
+    <li>If only the DCS shows 100% while the field current is lower: DCS scaling or channel mapping</li>
   </ul>
+  <p class="muted">
+    A short between the field wires does not normally give a steady 20 mA. It bypasses the
+    transmitter, so the current is set by the supply voltage, the receiver and cable resistance
+    and any current limiting in the supply, input card or barrier. Expect a high or over-range
+    current (often reported as bad quality) rather than a clean 20 mA.
+  </p>
 </section>
 
 <section class="panel">
   <h2>Problem 4 – Unstable / Fluctuating Signal</h2>
   <ul class="checklist">
-    <li>Poor grounding</li>
-    <li>Shield not terminated correctly</li>
+    <li>Real process variation (check a local gauge first)</li>
+    <li>Poor grounding, or a ground loop through a second earth connection</li>
+    <li>Shield not terminated as shown on the approved installation drawings</li>
     <li>Loose terminal screws</li>
     <li>Electromagnetic interference</li>
     <li>Power supply ripple</li>
@@ -94,18 +125,34 @@
     <li>DCS scaling error</li>
     <li>Incorrect input card type</li>
     <li>Ground loop between panels</li>
-    <li>Signal drop due to loop resistance</li>
+    <li>Leakage or a partial short across the input (for example a damaged marshalling cable)</li>
+    <li>Insufficient transmitter compliance voltage: too much loop resistance or too low a supply limits the highest current the transmitter can drive, so readings clip near the top of the range. Current is not lost along the cable. See <a href="/knowledge/field/signals/4-20ma/loop-resistance/">Loop resistance and voltage</a>.</li>
   </ul>
+  <p class="muted">
+    Check the input type against the device: an <strong>active</strong> (loop-powered) input powers a
+    2-wire transmitter; a <strong>passive</strong> input needs an external loop supply in series; a
+    separately powered (4-wire) transmitter with an <strong>active</strong> output must go to a passive
+    input, and one with a <strong>passive</strong> output needs loop power from an active input or an external supply.
+    Follow the manufacturer's terminal drawings.
+  </p>
 </section>
+
+</details>
 
 <section class="panel">
   <h2>Final Field Rule</h2>
   <p class="muted">
     Never replace a transmitter before verifying:
-    power, wiring, grounding, scaling, and loop continuity.
-    Most “bad transmitters” are actually bad installations.
+    power, wiring, grounding, scaling, loop continuity and the process connection.
+    Many suspected transmitter failures turn out to be installation, process-connection or configuration problems.
   </p>
 </section>
+
+<div data-im="sim-launch" data-im-data="signals-4-20ma#sim-loop"></div>
+
+<div data-im="assessment" data-im-data="signals-4-20ma#quiz-troubleshooting"></div>
+
+<div data-im="next-step" data-im-data="signals-4-20ma#next-troubleshooting"></div>
 
 <!-- ====================================================== -->
 <!-- RELATED BLOG ARTICLES -->
@@ -158,8 +205,8 @@
       ← Back to Wiring Types
     </a>
     <a class="btn btn-primary"
-       href="/knowledge/field/signals/4-20ma/loop-resistance.html">
-      Next: Loop Resistance →
+       href="/knowledge/field/signals/4-20ma/case-study/">
+      Next: Field Case Study →
     </a>
   </div>
 </section>
@@ -167,7 +214,7 @@
 </main>
 
 <div id="siteFooter"></div>
-<script src="/assets/js/includes.js?v=2026-01-22"></script>
+<script src="/assets/js/includes.js?v=2026-12-16c"></script>
 
 </body>
 </html>

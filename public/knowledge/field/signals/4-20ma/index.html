@@ -10,6 +10,7 @@
         content="Complete 4–20 mA loop guide for technicians – working principle, live zero concept, wiring types, scaling, calibration, diagnostics, and field troubleshooting." />
 
   <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/interactive.css?v=2026-12-16c" />
   <!-- ================= FAQ SCHEMA ================= -->
 <script type="application/ld+json">
 {
@@ -22,7 +23,7 @@
       "name": "Why does 4–20 mA use 4 mA instead of 0 mA?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "4 mA is used as live zero so that 0 mA can indicate a loop fault or broken wire. This prevents ambiguity between a valid zero measurement and a wiring failure."
+        "text": "4 mA is used as live zero so that 0 mA can never be a valid measurement. A reading of 0 mA shows that no current is flowing, which separates a loop problem from a valid 0% measurement."
       }
     },
 
@@ -31,7 +32,7 @@
       "name": "What does 0 mA mean in a 4–20 mA loop?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "0 mA usually indicates an open circuit, broken cable, blown fuse, or power supply failure in the loop."
+        "text": "0 mA means no current is flowing. Possible causes include an open circuit (broken cable, open terminal or blown fuse), loop supply failure, incorrect polarity, a failed transmitter, or a barrier or isolator fault."
       }
     },
 
@@ -40,7 +41,7 @@
       "name": "What does 3.6 mA or 21 mA mean?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "According to NAMUR NE43, currents below 3.6 mA indicate a fail-low condition, and currents above 21 mA indicate a fail-high or electronics fault condition."
+        "text": "Under the NAMUR NE 43 defaults, 3.6 mA or less and 21 mA or more are failure-signal regions, which a transmitter can use to report a detected fault. 3.8 to 20.5 mA carries measurement information, and the bands between are transition regions. A current in a failure-signal region needs investigating but does not by itself prove an internal transmitter failure."
       }
     },
 
@@ -49,7 +50,7 @@
       "name": "How do you troubleshoot a 4–20 mA signal?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Troubleshooting begins by measuring loop current in series with a multimeter, verifying power supply voltage, checking wiring continuity, and confirming PLC scaling before replacing the transmitter."
+        "text": "Troubleshooting begins by measuring loop current in series with an approved method, verifying the loop supply voltage, checking the series path and the process connection, and confirming PLC scaling before replacing the transmitter. Continuity is checked only with the loop isolated."
       }
     }
 
@@ -82,6 +83,17 @@
 Category: Field Instrumentation · Analog Signals · Control Systems
 </p>
 
+<aside class="im-quick" aria-labelledby="quick-title">
+  <h2 id="quick-title">Quick answer</h2>
+  <p>A 4–20 mA loop sends a measurement as a current: <strong>4 mA = 0%, 20 mA = 100%, 12 mA = 50%</strong>. 0 mA means no current is flowing, which has several possible causes. 3.6 mA or less, or 21 mA or more, are the NAMUR NE 43 failure-signal regions: check the transmitter diagnostics, but do not assume the transmitter has failed.</p>
+  <ul>
+    <li><a href="/knowledge/field/signals/4-20ma/troubleshooting/">Reading wrong? Use the fault finder</a></li>
+    <li><a href="/knowledge/field/signals/4-20ma/scaling-calculation/">Convert mA to engineering units</a></li>
+  </ul>
+</aside>
+
+<div data-im="hotspots" data-im-data="signals-4-20ma#loop-diagram"></div>
+
 <!-- ====================================================== -->
 <h2>What Is a 4–20 mA Signal?</h2>
 
@@ -92,8 +104,9 @@ used in industrial instrumentation.
 
 <p>
 Instead of transmitting voltage, the system transmits <strong>current</strong>.
-Current is highly immune to cable resistance, voltage drop, and electrical noise,
-making it ideal for long-distance plant wiring.
+In a series loop the same current flows everywhere, so cable resistance does not change the
+reading as long as the transmitter keeps enough terminal (compliance) voltage. A current signal
+is also less sensitive to induced noise than a low-level voltage signal, which suits long plant cable runs.
 </p>
 
 <ul class="checklist">
@@ -116,7 +129,7 @@ This design philosophy is known as the
 </p>
 
 <ul class="checklist">
-<li>0 mA = loop open / broken wire</li>
+<li>0 mA = no current: open circuit, lost supply, reversed polarity, failed transmitter, or a barrier or isolator fault</li>
 <li>4 mA = valid 0% measurement</li>
 <li>Power is maintained for loop-powered transmitters</li>
 </ul>
@@ -177,6 +190,16 @@ Any break in the loop immediately stops current flow.
 <li>Used for analyzers and high-power devices</li>
 </ul>
 
+<h3 id="active-passive">Active and passive inputs and outputs</h3>
+<p>Exactly one source must power the loop. Match the input channel to the device:</p>
+<ul class="checklist">
+<li><strong>Active (loop-powered) analog input + 2-wire transmitter:</strong> the input card supplies the loop voltage. No external supply.</li>
+<li><strong>Passive analog input + 2-wire transmitter:</strong> an external loop supply is wired in series with the transmitter and the input.</li>
+<li><strong>Separately powered (4-wire) transmitter with an active current output:</strong> the transmitter drives the loop, so it connects to a passive input. Wiring it to an active input puts two sources in the loop.</li>
+<li><strong>Separately powered transmitter with a passive current output:</strong> the output needs loop power from an active input or an external supply, like a 2-wire transmitter.</li>
+</ul>
+<p class="muted">Terminal names and options vary by manufacturer. Follow the input card and transmitter terminal drawings and your loop drawings.</p>
+
 <!-- ====================================================== -->
 <h2>Scaling Concept</h2>
 
@@ -204,9 +227,11 @@ Incorrect scaling causes mismatch between field and control room readings.
 <h2>NAMUR Fault Indication</h2>
 
 <ul class="checklist">
-<li>&lt; 3.6 mA = Sensor fault / underrange</li>
-<li>4–20 mA = Valid process signal</li>
-<li>&gt; 21 mA = Electronics fault</li>
+<li>≤ 3.6 mA = failure-signal region (low)</li>
+<li>3.8–4.0 mA = underrange, 4–20 mA = normal measurement, 20.0–20.5 mA = overrange</li>
+<li>≥ 21 mA = failure-signal region (high)</li>
+<li>3.6–3.8 and 20.5–21 mA = transition regions</li>
+<li>A failure-region current needs investigating; it does not by itself prove a transmitter failure</li>
 </ul>
 
 <p>
@@ -220,8 +245,9 @@ Live Zero & NAMUR NE43 Detailed Guide
 <h2>Common Field Problems</h2>
 
 <ul class="checklist">
-<li>Loop open (0 mA)</li>
-<li>Constant 3.6 mA or 21 mA (fault condition)</li>
+<li>No current (0 mA): open circuit, lost supply, polarity, barrier or transmitter</li>
+<li>Current in a failure-signal region (≤3.6 or ≥21 mA): read the transmitter diagnostics</li>
+<li>Reading frozen at one value (plugged impulse line or fixed output)</li>
 <li>Ground loop noise</li>
 <li>Loose terminal causing intermittent signal</li>
 <li>PLC input card failure</li>
@@ -234,7 +260,7 @@ Live Zero & NAMUR NE43 Detailed Guide
 <li>Measure loop current in series</li>
 <li>Verify power supply voltage</li>
 <li>Check transmitter output locally</li>
-<li>Inspect wiring continuity</li>
+<li>Check the series path: voltages with the loop energized, continuity only with it isolated</li>
 <li>Confirm PLC scaling configuration</li>
 </ol>
 
@@ -246,14 +272,21 @@ Always isolate field, wiring, and control system step-by-step.
 <h2>Explore Detailed 4–20 mA Topics</h2>
 
 <ul class="checklist">
-<li><a href="/knowledge/field/signals/4-20ma/wiring.html">4–20 mA Loop Wiring & Grounding</a></li>
+<li><a href="/knowledge/field/signals/4-20ma/loop-wiring/">4–20 mA Loop Wiring & Grounding</a></li>
 <li><a href="/knowledge/field/signals/4-20ma/live-zero.html">Live Zero & NAMUR NE43</a></li>
 <li><a href="/knowledge/field/signals/4-20ma/calibration.html">Step-by-Step Calibration Procedure</a></li>
 <li><a href="/knowledge/field/signals/4-20ma/troubleshooting.html">Troubleshooting Master Guide</a></li>
 <li><a href="/knowledge/field/signals/4-20ma/scaling-calculation.html">Scaling & Calculation Examples</a></li>
+<li><a href="/knowledge/field/signals/4-20ma/loop-resistance/">Loop Resistance & Voltage Budget (calculator)</a></li>
 </ul>
 
 </article>
+
+<div data-im="sim-launch" data-im-data="signals-4-20ma#sim-loop"></div>
+
+<section id="check" aria-label="Fundamentals quiz">
+<div data-im="assessment" data-im-data="signals-4-20ma#quiz-fundamentals"></div>
+</section>
 
 <!-- ====================================================== -->
 <!-- RELATED BLOG SECTION -->
@@ -300,10 +333,12 @@ Always isolate field, wiring, and control system step-by-step.
   </div>
 </section>
 
+<div data-im="next-step" data-im-data="signals-4-20ma#next-hub"></div>
+
 </main>
 
 <div id="siteFooter"></div>
-<script src="/assets/js/includes.js?v=2026-02-20"></script>
+<script src="/assets/js/includes.js?v=2026-12-16c"></script>
 
 </body>
 </html>

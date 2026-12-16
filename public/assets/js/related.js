@@ -11,7 +11,7 @@
 ========================================================= */
 
 import { termBySlug } from "./taxonomy.js";
-import { resourceForPath, relatedResources } from "./content-map.js";
+import { resourceForPath, relatedResources } from "./content-map.js?v=2026-12-16c";
 
 const KIND_LABEL = Object.freeze({
   overview: "Overview", explanation: "Explanation", components: "Components", fault: "Failure modes",
