@@ -161,6 +161,7 @@ const data = {
           "Read the transmitter diagnostics on the local display or through HART before touching the wiring or the DCS scaling.",
           "Check the sensor connection (for example RTD or thermocouple wiring into a temperature transmitter).",
           "Check the configured alarm direction (high or low) and levels against the loop sheet.",
+          "If the current is well above the transmitter's alarm level (for example 25 mA or more), suspect a short between the field wires that bypasses the transmitter.",
           "If the current is only low at high process values, check the loop voltage budget: the transmitter may be short of voltage."
         ],
         safety: WORK_SAFELY,

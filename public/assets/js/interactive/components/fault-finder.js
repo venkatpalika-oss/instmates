@@ -108,9 +108,10 @@ export function render(el, tree) {
       if (history.length) announce(live, n.q);
     }
     if (focus) {
-      const first = stage.querySelector(".im-option, h3");
-      if (first && first.tagName === "H3") { stage.focus({ preventScroll: true }); }
-      else if (first) first.focus({ preventScroll: true });
+      // Question: focus its first answer. Outcome: focus the result region.
+      const firstOption = stage.querySelector(".im-option");
+      if (firstOption) firstOption.focus({ preventScroll: true });
+      else stage.focus({ preventScroll: true });
       stage.scrollIntoView({ block: "nearest" });
     }
   }
