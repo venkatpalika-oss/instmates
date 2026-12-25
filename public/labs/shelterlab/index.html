@@ -1,0 +1,296 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="canonical" href="https://www.instmates.com/labs/shelterlab/"><title>InstMates | ShelterLab 0.4</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1540px;background:#081420;color:#dfedf6;font:14px system-ui}header,nav,.bar,footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:12px 2%;border-bottom:1px solid #294154;background:#102438}header{padding-top:35px}strong{font-size:22px;letter-spacing:-1px}b,small{color:#72dae8}small{letter-spacing:2px}button,select{background:#1c354a;color:inherit;border:1px solid #38546a;padding:9px;border-radius:5px;cursor:pointer;font:inherit;max-width:100%}button:hover,select:hover{border-color:#ffbc53}.on,.go{background:#ffb548;color:#121c27;font-weight:650}nav{flex-wrap:nowrap;overflow:auto;padding-block:6px}nav button{white-space:nowrap;background:none;border:none}main{padding:0 2% 50px}.bar{padding:10px;background:#102235}section,article,aside{min-width:0;border:1px solid #30495d;background:#0f2132;padding:14px;border-radius:6px;margin-top:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:10px}.split{display:grid;grid-template-columns: minmax(0,3fr) minmax(260px,1fr);gap:12px}h2,h3{margin:8px 0 12px}code,time{color:#64dbea;font:14px monospace}p{line-height:1.5;color:#b8ccdc}footer{position:fixed;top:0;width:100%;max-width:1540px;background:#342b20;color:#ffd48f;font-size:12px;padding:5px 2%;z-index:5}aside{position:fixed;top:40px;right:10px;width:min(370px,95vw);max-height:85vh;overflow:auto;box-shadow:0 10px 50px black;z-index:6}svg{width:100%;display:block;background:#091927;min-width:740px}svg text{font:14px monospace;fill:#ecf6ff;text-anchor:middle}svg [onclick]{cursor:pointer}g[onclick]:hover{filter:brightness(1.45)}.canvas{overflow:auto}#map{touch-action:none;cursor:grab}.lamp{padding:13px;border:3px ridge #537088;background:#192f40}.bad{color:#ff8984}.good{color:#67ebac}.pulse{background:#8b302e}.log{max-height:290px;overflow:auto}.log div,td{padding:8px;border-bottom:1px solid #294154}table{width:100%}label{display:inline-block;padding:6px}input{accent-color:orange;vertical-align:middle} @media(max-width:850px){.split{display:block}button,select{font-size:13px;padding:7px}header{padding-top:45px}}
+</style>
+<footer>Offline educational simulator — not for plant operation.</footer>
+<header><a href="/simulations/" style="color:#ffbd5e;padding:8px">← All simulations</a><div style="margin-right:auto"><small>INSTMATES &nbsp; / &nbsp; LEARNING LAB</small><br><strong>ShelterLab <b>0.4</b></strong></div><span id=clock></span><select id=variant onchange="resetAll(+this.value)"><option value=1>Shelter B · Recovery</option><option value=0>Shelter A · Standard</option></select><select id=mode onchange="changeMode(this.value)"><option>Guided</option><option>Free</option><option>Assessment</option></select><button onclick="resetAll(B)">Restart exercise</button></header>
+<nav id=tabs></nav><main><div id=tools></div><div class=bar><button onclick="play(true)">▶ Play</button><button onclick="play(false)">Ⅱ Pause</button><button onclick="play(false);tick()">Step +1 s</button><select onchange="speed=+this.value"><option value=.5>0.5×</option><option selected value=1>1×</option><option value=2>2×</option><option value=4>4×</option></select><span id=status></span></div><div id=screen></div></main><aside hidden id=drawer></aside>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), views=['Shelter Overview','PLC Cabinet','Signal Wiring','Logic Monitor','Local Alarm Panel','DCS Station','Sample Recovery','Fault Laboratory','Training Assessment','3D Shelter'],
+names=['Temperature','Temperature quality','HVAC A fault','HVAC A fails to start','HVAC A feedback missing','Station link','Utility supply','Entrance door','Fan A unavailable','Pump A fault','Tank level','Validation low','HVAC B fault','External alert','Pressure','Air flow','Pump B fault','Pump A fails to start','Pump A feedback missing'],
+types=names.map((_,i)=>[0,1,6,10,14,15].includes(i)?'AI':i===5?'COM':'DI'),
+colors=['#49d8ec','#86e5a1','#ffb74b','#ba9dff','#ff7777','#74aaff'],layers=['Analog','Digital','Command','Feedback','Alarm','Data'],units=['HVAC A','HVAC B','Pump A','Pump B'],
+tips=['Compare the reading with 78 demo units.','A missing value has no valid numeric reading.','Check standby selection when A reports a fault.','The drive stays idle despite a request.','The rotor moves but the return signal is lost.','Compare local data with the isolated station.','Check for a value below 26.','Follow the open contact to the annunciator.','Availability removes A from duty.','Observe the alternate pump.','Compare the indicated level with 80.','Inspect the validation contact.','Check the B availability lamp.','Follow the external contact.','Pressure below 26 raises a warning.','Air flow below 26 raises a warning.','Check pump B availability.','Compare request with actual rotation.','Check the moving pump against its return.']
+let S,B=1,page=9,speed=1,playing=true,acc=0,focusId=null,metric=0,hidden=[],zoom=1,dx=0,dy=0,auto=false,drag,trial=0,quiz=null,visited,phase=0
+const list=()=>names.map((_,i)=>i).filter(i=>B||![9,10,11,16,17,18].includes(i)),target=i=>[12,16].includes(i)?(i===12?1:3):[9,10,11,17,18].includes(i)?2:0,
+button=(t,a,c='')=>`<button class="${c}" onclick="${a.replaceAll('"','&quot;')}">${t}</button>`,opts=(arr,v)=>arr.map(i=>`<option value="${i}" ${i==v?'selected':''}>${names[i]}</option>`).join(''),stamp=t=>new Date(t*1000).toISOString().slice(11,19),log=(m,i=S.i)=>{S.events.unshift({t:S.t,m,i});S.events.length=Math.min(300,S.events.length)},val=x=>x==null?'N/A':typeof x==='boolean'?+x:x,
+alarm=i=>S.mem[i]||'Normal',active=()=>list().filter(i=>S.bad[i]),unitList=()=>units.slice(0,B?4:2)
+function resetAll(b,challenge=false){
+if(page===9)$('screen').innerHTML='';B=b;$('variant').value=b;focusId=null;quiz=null;visited=new Set;hidden=[];zoom=1;dx=dy=0;metric=0;acc=phase=0;playing=true
+if(!challenge&&$('mode').value==='Assessment')$('mode').value='Guided'
+S={t:0,i:0,f:[],raw:{0:45,6:65,10:50,14:65,15:65},duty:0,pumps:[true,false],mem:[],events:[],history:[],age:[],changed:{},prev:{},test:0,cursor:0,frames:[],following:true}
+compute(false);log('Session initialized');trace();go(page===6&&!B?0:page)}
+function compute(step){
+let {f,raw:r}=S
+S.cmd=[!f[2]&&!f[8]&&(!S.duty||!!f[12]),!f[12]&&(!!S.duty||!!f[2]||!!f[8]),!!B&&!f[9]&&S.pumps[0],!!B&&!f[16]&&(S.pumps[1]||!!f[9]&&S.pumps[0])]
+S.run=S.cmd.map((v,k)=>v&&!(k===0&&f[3]||k===2&&f[17]))
+S.fb=S.run.map((v,k)=>k===0&&f[4]||k===2&&f[18]?null:v)
+if(step&&B)r[10]=Math.min(100,Math.max(0,r[10]+1-(+S.run[2]+ +S.run[3])*(S.t%2?2:1)))
+S.input=names.map((_,i)=>i===0&&f[1]||i===1&&f[1]||[4,18].includes(i)&&f[i]?null:i===1?S.input?.[0]??r[0]:i in r?f[i]?i===0?93:i===10?94:12:r[i]:[3,4,17,18].includes(i)?S.fb[target(i)]:!!f[i])
+S.input[1]=S.input[0]
+S.bad=S.input.map((x,i)=>i===1?x==null:i===0?x>78:i===10?x>80:[6,14,15].includes(i)?x<26:[3,17].includes(i)?x===false&&S.cmd[target(i)]:[4,18].includes(i)?x===null:!!x)
+for(let i of list()){
+let v=S.bad[i];S.age[i]=v?(S.age[i]||0)+Number(step):0
+if(v&&S.age[i]>=2&&!['New','Acknowledged'].includes(S.mem[i])){S.mem[i]='New';log(names[i]+' · alarm activated',i)}
+if(!v&&['New','Acknowledged'].includes(S.mem[i])){S.mem[i]='Returned';log(names[i]+' · returned to normal',i)}
+}
+S.channels=list().map(i=>[types[i],names[i],S.input[i],i,S.bad[i]]).concat(unitList().flatMap((u,k)=>[['DO',u+' request',S.cmd[k],[2,12,9,16][k],false],['DI',u+' return',S.fb[k],[3,12,17,16][k],S.cmd[k]!==S.fb[k]]]),[['DO','Local alarm',active().some(i=>S.age[i]>=2),S.i,active().some(i=>S.age[i]>=2)]])
+for(let [,n,x,i] of S.channels){if(n in S.prev&&S.prev[n]!==x){S.changed[n]=S.t;log(n+' → '+val(x),i)}S.prev[n]=x}
+let h={...S.input,t:S.t};if(S.history.at(-1)?.t===S.t)S.history.pop();S.history.push(h);if(S.history.length>120)S.history.shift()
+}
+function trace(){
+let i=S.i,k=target(i),u=units[k],x=val(S.input[i]),a=types[i],l=a==='AI'?0:a==='DI'?1:5,b=S.bad[i],y=S.cmd[k],z=S.fb[k],m=S.age[i]>=2,link=S.f[5],response=[2,3,4,8,9,12,16,17,18].includes(i)
+let out=response?u:'Annunciator',c=response?y:active().some(j=>S.age[j]>=2),r=response?S.run[k]:c,ret=response?z:c
+S.route=[[names[i],x,l],[a==='COM'?'Link port':'Junction Box '+(k<2?'A':'B'),x,l],['Terminal '+String.fromCharCode(65+i),x,l],['Virtual '+a+' '+String.fromCharCode(65+i),x,l],['CPU · evaluate',b?'TRUE':'FALSE',l],['Timer · 2 s',Math.min(2,S.age[i])+' s',4],['DO · '+(response?u:'Lamp'),+c,2],['Interface relay',+c,2],[out,+r,2],['Return contact',val(ret),3],['JB · return',val(ret),3],['Terminal · FB',val(ret),3],['DI · return',val(ret),3],['CPU · compare',ret===c?'MATCH':'CHECK',3],['Local panel',alarm(i),4],['Station link',link?'N/A':'GOOD',5],['Operator display',link?'STALE':val(S.input[i]),5],['Event recorder',stamp(S.t),5]]
+if(S.frames.length===17)log('Trace complete · '+names[i]);S.frames.push({index:((S.frames.at(-1)?.index??-1)+1)%18,t:S.t,route:S.route,bad:b});if(S.frames.length>180){S.frames.shift();S.cursor=Math.max(0,S.cursor-1)}
+if(S.following)S.cursor=S.frames.length-1
+}
+function tick(){if(!S.following){if(S.cursor<S.frames.length-1){seek(S.cursor+1);return}S.following=true}S.t++;compute(true);trace();render()}
+function choose(i){S.i=i;S.frames=[];S.following=true;focusId=null;log('Trace selected · '+names[i]);trace();if(page===9)routeOn=true;go(page===9?9:2)}
+function inject(i,on=true){if(quiz)return;S.i=i;S.f[i]=on;S.frames=[];S.following=true;acc=0;compute(false);log(names[i]+(on?' · introduced':' · removed'));trace();if(page===9)routeOn=true;go(page===9?9:2)}
+function manual(){compute(false);log('Manual input changed');trace();document.activeElement.blur();render()}
+function play(v){playing=v;acc=0;render()}
+function go(n){page=n;visited.add(n);$('drawer').hidden=true;focusId=null;$('tabs').innerHTML=[9,0,1,2,3,4,5,6,7,8].map(j=>button(views[j],'go('+j+')',j===n?'on':'')).join('');controls();render()}
+function controls(){$('tools').innerHTML=quiz?`<div class=bar>Blind exercise · inspect a signal <select onchange="choose(+this.value)">${opts(list(),S.i)}</select> ${button('Diagnosis','go(8)')}</div>`:`<div class=bar>Trace <select onchange="choose(+this.value)">${opts(list(),S.i)}</select> ${button(S.f[S.i]?'Remove fault':'Introduce fault','inject(S.i,!S.f[S.i])','go')} ${button('Fault laboratory','go(7)')} ${button('Practice fault','challenge()')}</div>`}
+function changeMode(v){if(v==='Assessment')challenge();else if(quiz)resetAll(B);else go(page)}
+const green='#54e5a1',red='#ff7777',steel='#3c5569',dark='#102235',amber=colors[2],
+rect=(x,y,w,h,f=steel,s='#547087',rx=4)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" stroke="${s}"/>`,
+txt=(x,y,t,c='white',sz=14)=>`<text x="${x}" y="${y}" style="fill:${c};font-size:${sz}px">${t}</text>`,
+dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#7890a0"/>`,
+path=(d,c,w=2,dash='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>`,
+group=(id,s)=>`<g onclick="inspect('${id}')">${s}</g>`,repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),
+svg=(s,h=550,w=1100,attr='')=>`<div class=canvas><svg viewBox="0 0 ${w} ${h}" ${attr}><defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" stroke="#193046" fill="none"/></pattern><linearGradient id="metal"><stop stop-color="#42596a"/><stop offset=".45" stop-color="#8095a4"/><stop offset="1" stop-color="#30495a"/></linearGradient></defs>${rect(0,0,w,h,'url(#grid)',dark)}${s}</svg></div>`,
+rotor=(x,y,r,on)=>dot(x,y,r+5,'#172837')+dot(x,y,r,'#08141e')+`<g transform="translate(${x} ${y}) rotate(${on?phase*120:0})">`+repeat(6,j=>`<ellipse cy="${-r*.5}" rx="${r*.19}" ry="${r*.46}" transform="rotate(${j*60+20} 0 0)" fill="${on?'#8dd6db':'#657887'}"/>`)+'</g>'+dot(x,y,r*.22,steel),
+read=k=>'CMD '+ +S.cmd[k]+'   FB '+val(S.fb[k]),
+strip=(x,y,n)=>repeat(n,j=>rect(x+j*14,y,12,26,j%4?'#607b8d':'#b98d43')+dot(x+j*14+6,y+7,3,dark)+dot(x+j*14+6,y+19,3,dark)),
+lamp=(x,y,on)=>dot(x,y,7,on?green:'#20303b')
+function overview(){
+let s=rect(28,145,1040,364,'#192f40','#758c9b')+rect(28,497,1040,14,'url(#metal)')+txt(148,27,'FRESH AIR   →',colors[0])+txt(830,27,'←   RECIRCULATION',colors[0])
+for(let k of [0,1]){
+let x=220+k*340;s+=group('u'+k,rect(x,38,295,121,'url(#metal)')+rect(x+8,46,279,104,dark)+rotor(x+68,98,43,S.run[k])+txt(x+202,77,units[k],amber,18)+txt(x+202,102,read(k))+repeat(5,j=>path('M'+(x+136)+' '+(114+j*6)+'h132','#637c8d',3))+path('M'+(x+68)+' 160v40',S.run[k]?colors[0]:steel,7,'6 4')+txt(x+68,214,'▼',colors[0]))
+}
+s+=group('7',rect(46,262,118,234,'url(#metal)')+rect(57,271,96,223,S.f[7]?'#071119':steel)+rect(72,293,64,80,dark)+dot(134,397,6,amber)+txt(104,245,S.f[7]?'DOOR OPEN':'ENTRANCE'))
+;[0,14,15,6].forEach((i,j)=>{let x=232+j*135;s+=group(i,path('M'+x+' 276v38h490'.replace('490',String(780-x)),steel,4)+dot(x,250,32,steel)+dot(x,250,26,dark)+txt(x,256,val(S.input[i]),S.bad[i]||S.input[i]==null?red:green,19)+txt(x,301,names[i]))})
+for(let j=0;j<2;j++){let x=185+j*145;s+=group(j?15:0,rect(x,340,132,155,'url(#metal)')+rect(x+9,350,114,134,dark)+txt(x+66,371,'Analyzer '+'AB'[j])+rect(x+21,382,90,37,'#06121c')+txt(x+66,406,val(S.input[j?15:0])+' DU',colors[0])+repeat(6,n=>path('M'+(x+23)+' '+(434+n*7)+'h85',steel,3)))}
+s+=group('JB A',rect(510,349,146,98,steel)+txt(583,373,'Junction A')+strip(526,390,8))+group('Panel',rect(750,203,132,94,steel)+txt(816,224,'Local panel')+repeat(8,j=>rect(764+j%4*27,234+Math.floor(j/4)*25,21,20,j<active().length?red:dark)))+group('CPU',rect(710,327,174,168,'url(#metal)')+rect(719,335,156,149,dark)+txt(797,357,'Virtual PLC')+repeat(6,j=>rect(728+j*23,370,19,68,steel)+lamp(737+j*23,386,true))+strip(727,447,10))
+s+=B?group(10,tank(920,249,108,152)+txt(974,228,'Recovery B')+rotor(946,449,20,S.run[2])+rotor(1006,449,20,S.run[3])):txt(979,330,'Standard A')
+return '<div class=split><section>'+svg(s,530)+'<p>Select an instrument or cabinet to inspect it. DU = fictional demonstration units.</p></section><section><small>LIVE EQUIPMENT</small>'+equipment()+button('Open wiring →','go(2)','go')+'<h3>Recent changes</h3>'+events(4)+'</section></div>'}
+function equipment(){return unitList().map((u,k)=>`<p>${button(u,"inspect('u"+k+"')")} <code>${read(k)}</code><br><span class="${S.cmd[k]!==S.fb[k]?'bad':'good'}">${S.run[k]?'Rotating':S.f[[2,12,9,16][k]]||!k&&S.f[8]?'Unavailable':'Stopped'}${S.cmd[k]!==S.fb[k]?' · check return':''}</span></p>`).join('')}
+function cabinet(){
+let s=rect(16,10,1068,578,'url(#metal)')+rect(28,22,1044,554,'#233847')+repeat(3,j=>rect(38,70+j*172,1024,25,'url(#metal)'))+rect(49,391,1000,20,'#136076')+txt(550,406,'INTERNAL DATA BUS   /   VIRTUAL BACKPLANE')
+let x=48
+;['Power','CPU','AI','DI','DO','COM'].forEach((a,j)=>{
+let w=[103,108,169,319,172,110][j],ch=S.channels.filter(c=>c[0]===a)
+s+=group(a,rect(x,43,w,336,'#132431')+rect(x+5,48,w-10,35,steel)+txt(x+w/2,71,a,amber,16)+repeat(7,n=>path('M'+(x+10)+' '+(345+n*4)+'h'+(w-20),steel))+path('M'+(x+w/2)+' 379v12',colors[0],5))
+if(j<2)s+=group(a,lamp(x+w/2,138,true)+txt(x+w/2,176,j?'RUN':'POWER')+txt(x+w/2,209,j?stamp(S.t):'ON',green)+strip(x+20,280,4))
+ch.forEach((c,n)=>{let xx=x+7+Math.floor(n/10)*151,yy=94+(n%10)*24,changed=S.t-(S.changed[c[1]]??-9)<3
+s+=group('c'+S.channels.indexOf(c),rect(xx,yy,w>280?148:w-14,22,changed?'#69552e':dark,changed?amber:steel)+dot(xx+10,yy+11,5,c[4]?red:c[2]?green:steel)+txt(xx+(w>280?81:(w-8)/2),yy+15,(list().includes(c[3])&&names[c[3]]===c[1]?String.fromCharCode(65+c[3])+' ':'')+c[1].replace('HVAC','HV').replace('feedback missing','FB lost').replace('fails to start','no start').replace('Temperature','Temp').replace('unavailable','out').replace('Utility supply','Utility').slice(0,w<120?10:18)+' '+val(c[2]),'white',10))})
+x+=w+8})
+S.channels.filter(c=>c[0]==='DO').forEach((c,j)=>{let x=594+j*100;s+=path('M'+(794+j*10)+' 379V'+(416+j*6)+'H'+x+'V463',c[2]?amber:'#597080',2)})
+s+=group('JB A',txt(268,452,'FIELD TERMINALS   /   SYMBOLIC')+strip(60,478,31)+repeat(31,n=>path('M'+(66+n*14)+' 504v49',colors[n%2],2)))+txt(797,458,'OUTPUT INTERFACES',amber,11)
+S.channels.filter(c=>c[0]==='DO').forEach((c,j)=>{let x=550+j*100;s+=group('c'+S.channels.indexOf(c),rect(x,463,89,86,steel)+lamp(x+44,480,c[2])+path('M'+(x+20)+' 505h14l25 '+(c[2]?0:-12)+'M'+(x+59)+' 505h12',amber)+txt(x+44,535,c[1].split(' request')[0], 'white',11))})
+return '<section>'+svg(s,600)+'<p>Amber surrounds recently changed channels. Select any channel for its value, direction and update time. Red indicates an abnormal state.</p></section>'}
+function events(n=80,i=null){return '<div class=log>'+S.events.filter(e=>i===null||e.i===i).slice(0,n).map(e=>'<div><time>'+stamp(e.t)+'</time> '+e.m+'</div>').join('')+'</div>'}
+function inspect(id){focusId=id;detail()}
+function detail(){
+if(focusId==null)return
+let id=focusId,k=id.startsWith('u')?+id.slice(1):null,c=id.startsWith('c')?S.channels[+id.slice(1)]:null,n=id.startsWith('w')?+id.slice(1):null,f=S.frames[S.cursor],r=n!=null?f.route[n]:null,i=c?c[3]:k!=null?[2,12,9,16][k]:Number.isInteger(+id)?+id:S.i
+k=k??target(i)
+let d=$('drawer');d.hidden=false;d.innerHTML=button('× Close',"$('drawer').hidden=true;focusId=null")+'<h2>'+(r?r[0]:c?c[1]:id.startsWith('u')?units[k]:Number.isInteger(+id)?names[i]:id)+'</h2>'+(r?'<p>Recorded '+stamp(f.t)+' · '+layers[r[2]]+' · '+r[1]+'</p>':'')+(c?'<p>Virtual '+c[0]+' · '+(c[0]==='DO'?'Output':'Input')+' · '+val(c[2])+' · '+(c[4]?'Abnormal':'Normal')+'<br>Last change '+stamp(S.changed[c[1]]||0)+' · scanned '+stamp(S.t)+'</p>':'')+'<p>Live context · '+names[i]+' / '+types[i]+' '+val(S.input[i])+'<br>'+units[k]+' · '+read(k)+'<br>Motion '+ +S.run[k]+' · '+alarm(i)+'</p>'+(quiz?'':tips[i]+'<p>'+button('Trace '+names[i],'choose('+i+')')+'</p>')+button('Cabinet','go(1)')+button('Panel','go(4)')+events(8,i)}
+const pos=j=>[100+(Math.floor(j/6)%2?5-j%6:j%6)*198,87+Math.floor(j/6)*168]
+function seek(n){playing=false;acc=0;S.following=false;S.cursor=Math.max(0,Math.min(S.frames.length-1,n));render()}
+function camera(z){auto=false;zoom=z;dx=dy=0;render()}
+function wiring(){
+let f=S.frames[S.cursor],j=f.index,[cx,cy]=pos(j),z=auto?1.8:zoom,X=auto?550-cx*z:dx,Y=auto?250-cy*z:dy
+let s='',nodes=''
+f.route.forEach(([name,v,l],n)=>{
+let [x,y]=pos(n),[a,b]=pos(Math.max(0,n-1)),color=colors[l],hot=n===j,stroke=v==='N/A'?'#95a6b3':f.bad&&(n<6||l===4)?red:color
+if(n&&!hidden[l]){
+let ux=Math.sign(x-a),uy=Math.sign(y-b),p=a+ux*81,q=b+uy*49,h=x-ux*81,g=y-uy*49,d='M'+p+' '+q+'L'+h+' '+g,t=acc
+s+=group('w'+n,path(d,'transparent',18)+path(d,hot?stroke:color,hot?5:2,v==='N/A'?'2 5':v===0||v==='FALSE'?'6 5':'')+path('M'+(h-ux*8+uy*5)+' '+(g-uy*8+ux*5)+'L'+h+' '+g+'L'+(h-ux*8-uy*5)+' '+(g-uy*8-ux*5),color,3)+(hot&&v!=='N/A'?dot(p+(h-p)*t,q+(g-q)*t,6,'white'):''))
+}
+let icon=n===1||n===2||n===10||n===11?strip(x-35,y-16,5):n===7?path('M'+(x-29)+' '+y+'h16l26 '+(v?0:-11)+'M'+(x+13)+' '+y+'h16',amber,3):n===8?rotor(x,y-3,13,!!v):n===16?rect(x-26,y-16,52,24,dark,colors[5]):repeat(4,m=>dot(x-24+m*16,y-3,4,m===0?stroke:steel))
+nodes+=group('w'+n,rect(x-80,y-48,160,96,hot?'#493a22':'#152a3c',hot?amber:stroke)+rect(x-78,y-46,156,4,color,color)+txt(x,y-24,name,'white',name.length>20?10:12)+icon+txt(x,y+33,v,stroke,15)+txt(x,y+67,String(n+1).padStart(2,'0')+' / '+layers[l],color,11))
+})
+return '<section>'+button('↺ Restart trace','seek(0)')+button('‹ Previous event','seek(S.cursor-1)')+button('Next event ›','seek(S.cursor+1)')+button('Live','S.following=true;S.cursor=S.frames.length-1;play(true)')+button('−','camera(Math.max(.65,zoom-.25))')+button('+','camera(Math.min(3,zoom+.25))')+button('Fit','camera(1)')+button('Auto focus','auto=!auto;render()',auto?'on':'')+'<p>'+layers.map((l,i)=>`<button style="color:${colors[i]};opacity:${hidden[i]?.45:1}" onclick="hidden[${i}]=!hidden[${i}];render()">${l}</button>`).join(' ')+' &nbsp; Drag to pan · dashed = low · dotted = unavailable</p>'+svg('<g transform="translate('+X+' '+Y+') scale('+z+')">'+s+nodes+'</g>',505,1190,'id="map"')+'<div class=bar><b>'+stamp(f.t)+' · '+(j+1)+'/18 · '+f.route[j][0]+' → '+f.route[j][1]+'</b> '+($('mode').value==='Guided'?[tips[S.i],'Follow the incoming signal.','Check its symbolic termination.','Confirm the value received.','Evaluate the input condition.','Two sustained ticks set memory.','Read the request separately.','Check the interface state.','Observe actual response.','Read independent feedback.','Follow the return wire.','Inspect the feedback terminal.','Check feedback at the input.','Compare feedback with request.','Check retained alarm state.','Verify data quality.','Check what the operator sees.','Review the event history.'][j]:'')+'</div>'+events(5,S.i)+'</section>'}
+document.addEventListener('pointerdown',e=>{let m=e.target.closest('#map');drag=null;if(m&&!auto)drag={x:e.clientX,y:e.clientY,a:dx,b:dy,r:1190/m.clientWidth}})
+document.addEventListener('pointermove',e=>{if(!drag||!e.buttons||page!==2)return;let x=e.clientX-drag.x,y=e.clientY-drag.y;if(Math.abs(x)+Math.abs(y)>4){drag.moved=true;dx=drag.a+x*drag.r;dy=drag.b+y*drag.r;render()}})
+document.addEventListener('pointerup',()=>setTimeout(()=>drag=null,60))
+function logic(){
+let i=S.i,k=target(i),b=S.bad[i],a=S.age[i],c=S.cmd[k],r=S.fb[k],m=a>=2
+let s='',block=(x,y,t,v,on)=>rect(x,y,170,70,dark,on?green:steel)+txt(x+85,y+25,t)+txt(x+85,y+52,v,on?green:'#a0b1bc'),wire=(x,y,w,on)=>path('M'+x+' '+y+'h'+w,on?green:steel,4)
+s+=block(20,45,types[i]+' INPUT',val(S.input[i]),b)+wire(190,80,45,b)+block(235,45,'COMPARE',({0:'> 78',6:'< 26',10:'> 80',14:'< 26',15:'< 26',1:'Invalid',3:'CMD ≠ FB',17:'CMD ≠ FB',4:'FB lost',18:'FB lost'})[i]||'Contact = 1',b)+wire(405,80,45,b)+block(450,45,'ON DELAY',Math.min(2,a)+' / 2 s',m)+wire(620,80,45,m)+block(665,45,'MEMORY',alarm(i),m)+wire(835,80,45,m)+block(880,45,'OR · all timers',+active().some(j=>S.age[j]>=2),active().some(j=>S.age[j]>=2))
+let fault=!!S.f[[2,12,9,16][k]]||k===0&&!!S.f[8],d=[!S.duty||!!S.f[12],!!S.duty||!!S.f[2]||!!S.f[8],S.pumps[0],S.pumps[1]||!!S.f[9]&&S.pumps[0]][k]
+s+=block(20,200,'Unavailable',+fault,fault)+wire(190,235,45,fault)+block(235,200,'NOT · available',+!fault,!fault)+wire(405,235,45,!fault)+block(450,200,'AND · request',+c,c)+block(235,318,'Duty / demand',+d,d)+path('M405 353H430V256H450',d?green:steel,3)+wire(620,235,45,c)+block(665,200,'Motion',+S.run[k],S.run[k])+wire(835,235,45,S.run[k])+block(880,200,'DI · feedback',val(r),r)+block(665,318,'CMD ≠ FB',+(c!==r),c!==r)+path('M965 270V353H835',colors[3],3)+path('M535 270V353H665',amber,3)
+return '<section><h3>'+names[i]+' · educational evaluation</h3>'+svg(s,420)+'<p>'+tips[i]+' Alarm output follows any completed timer. Memory stays visible until reset.</p>'+unitList().map((u,k)=>'<p>'+u+' · '+read(k)+' — '+(S.cmd[k]?'Demand present and available':S.f[[2,12,9,16][k]]||k===0&&S.f[8]?'Unavailable':'No demand')+(S.cmd[k]!==S.fb[k]?' · return disagrees':'')+'</p>').join('')+'</section>'}
+function ack(reset){list().forEach(i=>{if(alarm(i)===(reset?'Returned':'New')){S.mem[i]=reset?'Cleared':'Acknowledged';log(names[i]+' · '+alarm(i),i)}});trace();render()}
+function panel(){return '<section>'+button('Acknowledge','ack(false)','go')+button('Reset returned','ack(true)')+button('Lamp test','S.test=S.t+3;log("Lamp test · 3 s");render()')+'<div class=grid>'+list().map(i=>'<div onclick="inspect(\''+i+'\')" class="lamp '+(S.test>S.t||alarm(i)==='New'&&phase%1<.5?'pulse':'')+'"><span class="'+(['Acknowledged','New'].includes(alarm(i))?'bad':'good')+'">● '+names[i]+'</span><br>'+(S.test>S.t?'TEST':alarm(i))+'</div>').join('')+'</div>'+equipment()+'</section>'}
+function station(){if(S.f[5])return '<section class=bad>COMMUNICATION LOST · station data unavailable. Check local indications.</section>'
+let h=S.history,s='',prev
+h.forEach((o,j)=>{let x=55+j*6,y=225-o[metric]*2;if(o[metric]!=null){if(prev)s+=path('M'+prev+'L'+x+' '+y,colors[0],3);s+=dot(x,y,2,colors[0]);prev=x+' '+y}else prev=null})
+return '<div class=split><section><b>● ONLINE &nbsp; / &nbsp; '+stamp(S.t)+'</b><h3 class=bad>'+ (list().filter(i=>['New','Acknowledged'].includes(alarm(i))).map(i=>names[i]+' · '+alarm(i)).join(' | ')||'No active alarms')+'</h3>'+[0,6,14,15,...B?[10]:[]].map(i=>button(names[i]+' '+val(S.input[i]),'metric='+i+';render()',metric===i?'on':'')).join(' ')+'<p>'+names[metric]+' · DU · last 120 samples</p>'+svg(repeat(5,i=>txt(25,230-i*50,i*25)+path('M50 '+(225-i*50)+'h730',steel))+s+txt(86,252,stamp(h[0].t))+txt(722,252,stamp(S.t)),270,800)+'<h3>Event timeline</h3>'+button('Clear history','S.events=[];render()')+events()+'</section><section>'+equipment()+list().filter(i=>S.bad[i]).map(i=>'<p class=bad>'+names[i]+' · abnormal</p>').join('')+'</section></div>'}
+function tank(x,y,w,h){let v=S.raw[10];return rect(x,y,w,h,'url(#metal)',steel,24)+rect(x+12,y+18,w-24,h-36,dark)+rect(x+12,y+h-18-(h-36)*v/100,w-24,(h-36)*v/100,'#087a98')+txt(x+w/2,y+h/2,'LT '+S.input[10],S.bad[10]?red:'white',18)+txt(x+w/2,y+h/2+22,'Fill '+v)}
+function recovery(){if(!B)return '<p>Select Shelter B for the recovery exercise.</p>'
+let s=group(10,tank(60,78,190,302)+txt(155,54,'Recovery tank'))+group(11,rect(820,125,172,232,'url(#metal)',steel,30)+rect(852,164,108,146,dark)+rect(852,S.f[11]?295:214,108,S.f[11]?15:96,'#108da3')+txt(906,98,'Validation vessel')+txt(906,204,S.f[11]?'LOW':'NORMAL',S.f[11]?red:green))
+for(let k of [2,3]){let y=k===2?143:322;s+=group('u'+k,path('M250 '+y+'H820',steel,14)+`<g stroke-dashoffset="${-phase*32}">`+path('M250 '+y+'H820',S.run[k]?colors[0]:dark,6,S.run[k]?'14 18':'')+'</g>'+rotor(500,y,44,S.run[k])+txt(500,y-63,units[k])+txt(500,y+73,read(k))+txt(670,y-17,S.f[k===2?9:16]?'Unavailable':S.run[k]?'Flow →':'Available'))}
+return '<section>'+svg(s,435)+'<p>Actual fill changes with simulated inflow and pump rotation. A forced level affects the reading independently.</p>'+ (quiz?'':pumps()+button('Trace level','choose(10)')+button('Trace return','choose(18)'))+'</section>'}
+function pumps(){return [0,1].map(k=>button('Pump '+'AB'[k]+' demand '+(S.pumps[k]?'ON':'OFF'),'S.pumps['+k+']=!S.pumps['+k+'];manual()')).join(' ')}
+function lab(){return quiz?'<p>Fault controls are locked during assessment.</p>':'<section>'+button('Change duty · '+units[S.duty],'S.duty=1-S.duty;manual()')+(B?pumps():'')+'<p>Manual values · forced faults override these inputs</p>'+list().filter(i=>i in S.raw).map(i=>`<label>${names[i]} <input type=range value="${S.raw[i]}" oninput="this.nextElementSibling.value=this.value" onchange="S.raw[${i}]=+this.value;manual()"><output>${S.raw[i]}</output></label>`).join('')+'</section><div class=grid>'+list().map(i=>'<article><b>'+types[i]+' / '+names[i]+'</b><p>'+tips[i]+'</p>'+button(S.f[i]?'Clear fault':'Inject','inject('+i+',!S.f['+i+'])',S.f[i]?'bad':'go')+' '+button('Inspect','choose('+i+')')+'</article>').join('')+'</div>'}
+function challenge(){
+let i=[3,4,7,6,8,1,5,17,18,11,9,10,2,0,12,13,14,15,16].filter(i=>list().includes(i))[trial++%list().length]
+resetAll(B,true);$('mode').value='Assessment';S.f[i]=true;S.i=0;compute(false);S.frames=[];trace();quiz={i,ans:[]};visited.clear();go(0)}
+function assessment(){
+if(!quiz)return '<section><h2>Diagnostic exercise</h2><p>Inspect the cabinet, wiring, logic, panel and station. Identify the source, signal class and return status.</p>'+button('Start blind exercise','challenge()','go')+'</section>'
+let q=quiz,i=q.i,k=target(i),answers=[names[i],types[i],S.fb[k]==null?'Unavailable':S.cmd[k]===S.fb[k]?'Agrees':'Disagrees'],checks=[1,2,3,4,5],score=answers.reduce((s,a,j)=>s+(a===q.ans[j]?25:0),0)+checks.filter(n=>visited.has(n)).length*5
+return '<section><h2>Find the initiating fault</h2>'+checks.map(n=>button((visited.has(n)?'✓ ':'')+views[n],'go('+n+')')).join(' ')+'<p>Review the timeline, then compare equipment motion and feedback. Each inspection earns 5 points. Each correct answer earns 25.</p>'+[list().map(i=>names[i]),['AI','DI','COM'],['Agrees','Disagrees','Unavailable']].map((arr,j)=>'<h3>'+['Origin','Signal type','Return versus request for the affected equipment (HVAC A for general alerts)'][j]+'</h3><select '+(q.done?'disabled':'')+' onchange="quiz.ans['+j+']=this.value;this.blur();this.parentNode.parentNode.dataset.page=-1;render()"><option>Select…</option>'+arr.map(a=>'<option '+(q.ans[j]===a?'selected':'')+'>'+a+'</option>').join('')+'</select>'+(q.done?'<p>'+(answers[j]===q.ans[j]?'Correct':'Expected '+answers[j])+' · '+[tips[i],types[i]==='AI'?'Continuous value or its quality':types[i]==='DI'?'Discrete status or return':'Station data connection',units[k]+' '+read(k)][j]+'</p>':'')).join('')+'<p>'+(q.done?'<b>Score '+q.score+'/100</b> '+button('Next exercise','challenge()'):button('Submit diagnosis','quiz.done=true;quiz.score='+score+';render()','go'))+'</p></section>'}
+function render(){
+$('clock').textContent=stamp(S.t)+' · '+(playing?'RUN':'PAUSED')
+$('status').innerHTML='<span class="'+(active().length?'bad':'good')+'">● '+active().length+' abnormal</span> &nbsp; '+(S.following?'Live':'Trace replay · '+stamp(S.frames[S.cursor].t))
+if(document.activeElement?.closest('#screen')&&document.activeElement.matches('input,select')&&page!==8)return
+if(page===9){if(!$('world')){$('screen').innerHTML=scene3();$('screen').dataset.page=9;start3()}else draw3();detail();return}
+let el=$('screen'),scroll=el.querySelector('.canvas')?.scrollLeft||0,top=el.querySelector('.log')?.scrollTop||0
+if(page!==8||el.dataset.page!='8'||el.dataset.done!=String(quiz?.done)||el.dataset.vis!=visited.size){
+el.innerHTML=[overview,cabinet,wiring,logic,panel,station,recovery,lab,assessment][page]()
+el.dataset.page=page;el.dataset.done=quiz?.done;el.dataset.vis=visited.size
+if(el.querySelector('.canvas'))el.querySelector('.canvas').scrollLeft=scroll
+if(el.querySelector('.log'))el.querySelector('.log').scrollTop=top}
+detail()}
+let held=false
+document.addEventListener('pointerdown',e=>held=!!e.target.closest('#screen,aside'))
+window.addEventListener('pointerup',()=>held=false)
+window.addEventListener('pointercancel',()=>held=false)
+window.addEventListener('blur',()=>held=false)
+let gl,program,buf,cam,canvas,labels,routeOn=false,press3,look=0
+const presets=[[.49,.52,0,1.55,0,22],[.17,.17,1.4,2.1,-3.4,6.9],[.32,.32,-5,2,-3,9],[.54,.42,5.7,2.1,1.3,10.8]]
+function view3(n){look=n;cam=presets[n].slice();draw3()}
+function scale3(a){cam[5]=Math.max(3,Math.min(38,cam[5]*a));draw3()}
+function scene3(){
+return '<div class=bar>'+['Shelter','PLC rack','Ventilation','Recovery'].slice(0,B?4:3).map((t,i)=>button(t,'view3('+i+')')).join('')+button('−','scale3(1.2)')+button('+','scale3(.83)')+button('Signal path','routeOn=!routeOn;draw3()')+button('Wiring ↗','go(2)')+'<span style="margin-left:auto;color:#9abacf">Drag to orbit · wheel to zoom · shift-drag to pan</span></div><div id=stage style="position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#284357,#071320 78%)"><canvas id=world style="width:100%;height:clamp(410px,65vh,900px);display:block;touch-action:none"></canvas><div id=tags></div></div><div class=bar id=readout></div>'}
+function start3(){
+canvas=$('world');labels=$('tags');gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true})
+if(!gl){labels.innerHTML='<p>Enable WebGL to view the model. The 2D views remain available.</p>';return}
+program=gl.createProgram()
+for(let [type,src] of [[gl.VERTEX_SHADER,'attribute vec3 p,col; varying vec3 v; void main(){v=col;gl_Position=vec4(p,1.);}'],[gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.);}']]){
+let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);gl.attachShader(program,sh)}
+gl.linkProgram(program);gl.useProgram(program);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf)
+;['p','col'].forEach((k,i)=>{let a=gl.getAttribLocation(program,k);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,i*12)})
+gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
+canvas.onwheel=e=>{e.preventDefault();scale3(e.deltaY>0?1.1:.91)}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);press3=[e.clientX,e.clientY,...cam]}
+canvas.onpointerup=canvas.onpointercancel=()=>press3=null
+canvas.onpointermove=e=>{if(!press3)return;let [x,y,a,b,u,v,w]=press3,X=e.clientX-x,Y=e.clientY-y
+if(e.shiftKey){let m=cam[5]/canvas.clientWidth;cam[2]=u-X*m*Math.cos(a);cam[4]=w+X*m*Math.sin(a);cam[3]=v+Y*m}
+else{cam[0]=a+X*.008;cam[1]=Math.max(.04,Math.min(1.5,b+Y*.006))}draw3()}
+view3(B?look:Math.min(2,look))
+}
+window.addEventListener('resize',()=>{if(page===9)draw3()})
+function draw3(){
+if(!gl||!canvas.isConnected)return
+let W=canvas.clientWidth,H=canvas.clientHeight,d=Math.min(devicePixelRatio,2)
+if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)}
+gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+let [a,b,U,V,L,span]=cam,co=Math.cos(a),si=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),m=Math.min(W/span,H/(span*(look===1?.73:.66))),data=[],tags=[],tau=2*Math.PI
+function proj([x,y,z]){x-=U;y-=V;z-=L;let q=x*si+z*co;return [(x*co-z*si)*2*m/W,(y*cb-q*sb)*2*m/H,-(q*cb+y*sb)/50]}
+function face(P,c,k=1){let h=parseInt(c.slice(1),16),r=(h>>16)*k/255,g=(h>>8&255)*k/255,t=(h&255)*k/255,F=P.map(proj)
+for(let j=2;j<F.length;j++)for(let i of [0,j-1,j])data.push(...F[i],r,g,t)}
+function box(x,y,z,w,h,l,c){let P=[]
+for(let i=0;i<8;i++)P.push([x+(i&1?.5:-.5)*w,y+(i&2?.5:-.5)*h,z+(i&4?.5:-.5)*l])
+;[[0,1,3,2],[4,5,7,6],[0,4,6,2],[1,5,7,3],[2,3,7,6],[0,1,5,4]].forEach((f,j)=>face(f.map(i=>P[i]),c,[.67,.88,.79,.59,1.12,.45][j]))}
+function cyl(x,y,z,r,h,c,front=false,n=24){let P=[],Q=[]
+for(let i=0;i<n;i++){let u=Math.cos(i*tau/n)*r,v=Math.sin(i*tau/n)*r
+for(let t of [-1,1])(t<0?P:Q).push(front?[x+u,y+v,z+t*h/2]:[x+u,y+t*h/2,z+v])}
+for(let i=0;i<n;i++){let j=(i+1)%n;face([P[i],Q[i],Q[j],P[j]],c,.76+.27*Math.sin(i*tau/n-.65))}face(P,c,.7);face(Q,c,front?.94:1.09)}
+function tag(x,y,z,t,id,c='#c4deee'){let [u,v]=proj([x,y,z]);if(Math.abs(u)>.95||Math.abs(v)>.95)return
+if(W<650&&overviewMode&&![0,5,'CPU','u0','u2'].includes(id))return;tags.push(`<button onclick="inspect('${id}')" style="position:absolute;left:${(1+u)*50}%;top:${(1-v)*50}%;transform:translate(-50%,-50%);white-space:nowrap;font:600 ${W<700?10:12}px monospace;color:${c};background:#081923eb;border:1px solid ${c}77;border-radius:3px;padding:4px 7px">${t}</button>`)}
+let metal='#a8bfcb',frame='#526c82',ink='#172d40',white='#e1eef3',teal='#27959c',yellow='#ffb439',cyan='#47e6fa',ok='#61ffb2',bad='#ff5549'
+let overviewMode=look===0
+function base(x,z,w,l){box(x,.025,z,w+.3,.04,l+.3,'#263b4b');box(x,.11,z,w,.16,l,frame)}
+box(0,-.22,0,16.4,.42,10.4,ink);box(0,-.05,0,16,.1,10,'#647e8d')
+for(let j=-7;j<8;j++)box(j,.002,0,.017,.004,10,frame)
+for(let j=-4;j<5;j++)box(0,.002,j,16,.004,.017,frame)
+for(let z of [-4.85,4.85])box(0,.01,z,16,.016,.07,yellow)
+for(let x of [-7.9,7.9])box(x,.01,0,.07,.016,9.8,yellow)
+box(0,2.25,-4.94,16,.0+4.5,.1,'#77919f')
+for(let x=-8;x<=8;x+=2)box(x,2.25,-4.83,.09,4.5,.16,frame)
+box(0,4.48,-4.8,16.2,.17,.34,metal)
+for(let y of [3.98,4.2]){box(-2,y,-4.54,11,.1,.1,y===3.98?teal:yellow)}
+for(let k=0;k<2;k++){
+let x=-6.25+k*2.67
+base(x,-3.61,2.46,1.73);box(x,1.9,-3.65,2.4,3.46,1.65,metal)
+box(x,3.72,-3.65,2.48,.18,1.73,frame)
+box(x,2.51,-2.79,2.2,2,.09,ink)
+cyl(x,2.51,-2.71,.89,.13,frame,true);cyl(x,2.51,-2.62,.83,.08,ink,true)
+for(let j=0;j<8;j++){let q=j*tau/8+(S.run[k]?phase*2:0)
+face([[.14,-.25],[.76,-.41],[.79,.02],[.21,.32]].map(([r,t])=>[x+r*Math.cos(q+t),2.51+r*Math.sin(q+t),-2.55]),S.run[k]?'#8fdade':frame)}
+cyl(x,2.51,-2.49,.2,.14,metal,true)
+for(let j=0;j<9;j++)box(x,.41+j*.116,-2.75,2.1,.075,.19,frame)
+box(x+.92,3.34,-2.7,.19,.13,.12,S.cmd[k]!==S.fb[k]?bad:S.run[k]?ok:yellow)
+if(overviewMode||look===2)tag(x,3.98,-2.51,units[k]+' · '+(S.fb[k]==null?'FB lost':S.run[k]?'RUN':'OFF'),'u'+k,S.cmd[k]!==S.fb[k]?bad:S.run[k]?ok:yellow)
+}
+base(1.4,-3.8,3.7,1.67);box(1.4,2.13,-4.03,3.6,3.92,1.23,metal)
+box(1.4,2.12,-3.36,3.35,3.68,.14,ink)
+for(let y of [.55,1.35,2,3.66])box(1.4,y,-3.22,3.22,.15,.16,frame)
+;['Power','CPU','AI','DI','DO','COM'].forEach((t,j)=>{let x=.08+j*.53
+box(x,2.86,-3.05,.48,1.34,.48,j===1?'#228190':'#40596c')
+box(x,2.86,-2.79,.4,1.2,.05,ink)
+let ch=S.channels.filter(c=>c[0]===t)
+for(let q=0;q<Math.max(1,ch.length);q++){let item=ch[q];box(x-.105+.108*Math.floor(q/7),3.31-q%7*.104,-2.744,.055,.052,.048,!item?ok:item[4]?bad:item[2]?ok:frame)}
+for(let q=0;q<4;q++)box(x,2.33+.064*q,-2.74,.32,.03,.03,frame)
+if(look===1)tag(x,3.75,-2.75,t,ch.length?'c'+S.channels.indexOf(ch.find(v=>v[3]===S.i)||ch[0]):t,cyan)
+})
+for(let j=0;j<24;j++){let x=-.05+j*.126;box(x,.92,-3.04,.11,.52,.34,j%5?metal:yellow);for(let y of [.79,1.06])cyl(x,y,-2.85,.033,.04,ink,true,8);box(x,.42,-3.05,.034,.48,.04,[teal,yellow,white][j%3])}
+S.channels.filter(c=>c[0]==='DO').forEach((c,j)=>{let x=.25+j*.57;box(x,1.67,-3.02,.41,.46,.38,teal);box(x,1.7,-2.8,.25,.18,.08,c[2]?yellow:ink);if(look===1)tag(x,1.36,-2.72,'DO '+(j+1),'c'+S.channels.indexOf(c),c[2]?yellow:white)})
+if(overviewMode||look===1)tag(1.4,4.33,-3.1,'PLC  /  CPU RUN','CPU',ok)
+box(4.37,2.78,-4.3,1.64,1.6,.62,ink)
+for(let j=0;j<20;j++)box(3.84+j%4*.35,3.31-Math.floor(j/4)*.265,-3.96,.28,.18,.1,S.test>S.t||j<active().length?bad:'#477465')
+if(overviewMode)tag(4.38,3.95,-4.1,'PANEL · '+active().length,'Panel',active().length?bad:white)
+box(6.64,1.82,-4.62,1.95,3.64,.22,ink)
+if(!S.f[7]){box(6.64,1.78,-4.45,1.75,3.56,.16,teal);box(6.64,2.48,-4.34,1.22,1.22,.09,'#39596e');box(7.25,1.54,-4.27,.12,.44,.13,metal)}
+else box(5.7,1.78,-3.61,.14,3.56,1.86,teal)
+if(overviewMode)tag(6.6,3.95,-4.4,S.f[7]?'OPEN':'ENTRY',7)
+if(overviewMode){for(let j=0;j<2;j++){let x=-6.1+j*2.12;base(x,1.8,1.93,1.82);box(x,1.96,1.8,1.84,3.55,1.66,metal);box(x,1.93,2.65,1.63,3.26,.08,ink)
+for(let r=0;r<3;r++){let y=3.12-r*.82;box(x,y,2.74,1.5,.71,.2,frame);box(x-.24,y,2.86,.75,.38,.08,'#123346');box(x-.24,y,2.912,.57,.07,.03,cyan)
+for(let t=0;t<3;t++)cyl(x+.28+t*.15,y,2.91,.049,.06,t?metal:ok,true,10)}
+for(let t=0;t<5;t++)box(x,.5+t*.09,2.74,1.36,.044,.1,frame)
+if(overviewMode)tag(x,4.02,2,'ANALYZER '+'AB'[j],j?15:0)}
+base(-1.55,2.85,2.05,.75);box(-1.55,1.23,2.83,1.92,1.42,.46,frame);box(-1.55,1.22,3.09,1.72,1.24,.08,metal)
+for(let j=0;j<4;j++){let x=-2.26+j*.47;cyl(x,2.2,2.82,.05,.61,metal);cyl(x,2.59,2.82,.226,.26,teal,true);cyl(x,2.59,2.98,.17,.09,white,true);box(x,2.65,3.04,.026,.15,.03,ink)}
+if(overviewMode)tag(-1.56,3.25,2.82,'JB A · '+val(S.input[0])+' DU',0,cyan)
+base(1.27,2.95,2.25,1.1)
+box(1.27,.72,2.95,1.9,1.22,.83,frame);box(1.27,1.39,2.95,2.35,.13,1.25,metal)
+box(1.27,1.71,2.81,.2,.52,.17,ink);box(1.27,2.26,2.81,2.06,1.18,.14,ink)
+box(1.27,2.26,2.895,1.9,1.02,.04,'#0e3245')
+for(let j=0;j<14;j++){let h=.15+Math.sin(j*.55)*.13;box(.48+j*.12,2.24+h,2.93,.093,.052,.04,S.f[5]?bad:cyan)}
+box(1.27,1.49,3.25,1.35,.065,.34,ink)
+tag(1.27,3.2,2.81,S.f[5]?'DCS LOST':'DCS',5,S.f[5]?bad:cyan)}
+if(B&&look!==1&&look!==2){
+base(5.68,.02,3.9,3.19)
+for(let j=0;j<2;j++){let x=4.95+j*2.06,r=j?.64:1.07,h=j?2.52:3.52
+cyl(x,h/2+.25,0,r,h,metal);for(let y of [.37,h*.53,h+.18])cyl(x,y,0,r+.045,.12,frame)
+cyl(x,h+.31,0,r*.48,.14,frame);cyl(x,h+.51,0,.13,.34,teal)
+box(x,h*.5+.24,r+.09,.27,h-.25,.14,ink);let f=(j?S.f[11]?.1:.72:S.raw[10]/100)*(h-.27);box(x,.37+f/2,r+.17,.16,f,.035,cyan)
+if(overviewMode||look===3)tag(x,h+.98,0,j?'VALIDATION':'LT · '+S.input[10],j?11:10,S.bad[j?11:10]?bad:white)}
+for(let j=0;j<2;j++){let x=4.56+j*2.04,k=j+2;base(x,3.01,1.63,2.15);cyl(x,.83,2.84,.51,1.7,teal,true)
+for(let t=0;t<7;t++)cyl(x,.83,2.26+t*.16,.56,.065,frame,true)
+cyl(x,.83,3.76,.44,.18,metal,true);cyl(x,.83,3.9,.28,.15,ink,true)
+let q=S.run[k]?phase*3:0;box(x+.14*Math.cos(q),.83+.14*Math.sin(q),4,.105,.105,.05,yellow)
+cyl(x,1.37,2,.11,1.46,yellow);box(x,2.07,1.49,.22,.22,1.23,yellow)
+if(overviewMode||look===3)tag(x,1.91,3.38,units[k]+' · '+val(S.fb[k]),'u'+k,S.cmd[k]!==S.fb[k]?bad:S.run[k]?ok:white)}
+}
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,data.length/6)
+let k=target(S.i),j=S.frames[S.cursor].index
+if(routeOn){
+let src=S.i===5?[1.27,2.26,2.93]:S.i===7?[6.6,2,-4]:S.i===11?[7,3,0]:S.i===10?[5,3,1]:k>=2?[4.56+(k-2)*2,1,3]:[2,3,4,8,12].includes(S.i)?[-6.25+k*2.67,2.5,-2.45]:[-1.5,2.6,3]
+let actuator=[2,3,4,8,9,12,16,17,18].includes(S.i)?src:[4.4,2.8,-3.9],P=[src,[-1.6,1.5,3],[.5,.92,-2.8],[types[S.i]==='AI'?1.14:types[S.i]==='COM'?2.73:1.67,3,-2.7],[.61,3,-2.7],[.61,2.45,-2.7],[2.2,3,-2.7],[1.4,1.6,-2.7],actuator,actuator.map((u,i)=>i===1?u+.45:u),[-1,1,3],[1.8,.9,-2.7],[1.67,2.7,-2.7],[.61,2.8,-2.7],[4.38,3,-4],[2.73,3,-2.7],[1.27,2.26,2.93],[1.27,1.39,3.25]].map(v=>{let [x,y]=proj(v);return [(1+x)*W/2,(1-y)*H/2]})
+let A=P[Math.max(0,j-1)],D=P[j],c=colors[S.route[j][2]]
+tags.unshift(`<svg style="position:absolute;inset:0;width:100%;height:100%;min-width:0;background:none;pointer-events:none">${P.slice(1).map((v,t)=>path('M'+P[t]+'L'+v,colors[S.route[t+1][2]],t+1===j?4:1,'6 5')).join('')}${dot(A[0]+(D[0]-A[0])*acc,A[1]+(D[1]-A[1])*acc,7,c)}</svg>`)}
+let html=tags.join('');if(labels.innerHTML!==html&&!held)labels.innerHTML=html
+$('readout').innerHTML='<b>'+names[S.i]+'</b> · '+units[k]+' &nbsp; '+read(k)+' &nbsp; '+(routeOn?' / '+(j+1)+' of 18 · '+S.route[j][0]+' → '+S.route[j][1]:'Select a label to inspect')+' &nbsp; '+(S.cmd[k]!==S.fb[k]?'⚠ Check return':'')
+}
+
+resetAll(1)
+setInterval(()=>{if(!playing||held)return;acc+=speed/10;phase+=speed/10
+if(acc>=.99999){acc=0;if(!S.following){if(S.cursor<S.frames.length-1)S.cursor++;else{S.following=true;tick()}render()}else tick()}
+else if([0,2,4,6,9].includes(page))render()},100)
+</script></html>
