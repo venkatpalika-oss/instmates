@@ -132,7 +132,7 @@
 
     <!-- LOGIN NOTE (NEW, HIDDEN BY DEFAULT) -->
     <p class="muted" id="loginNote" style="display:none;">
-      You must <a href="login.html">log in</a> to post an answer.
+      You must <a href="/login/">log in</a> to post an answer.
     </p>
 
   </section>
@@ -147,10 +147,9 @@
 
 <!-- ================= AUTH + FIRESTORE HANDLING (ADDITIVE) ================= -->
 <script type="module">
-  import { getAuth, onAuthStateChanged }
-    from "https://www.gstatic.com/firebasejs/9.23.0/firebase-";
-
-  const auth = getAuth();
+  import { auth } from "/assets/js/firebase.js";
+  import { onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
 
   /* TEMP STATIC QUESTION ID (WILL BE DYNAMIC LATER) */
   const QUESTION_ID = "gc-baseline-drift-demo";
